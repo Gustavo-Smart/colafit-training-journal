@@ -10,7 +10,7 @@ export function obterDataHojeLocal(agora: Date = new Date()): string {
 
 export function validarDataIso(s: string): boolean {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [a, m, d] = s.split("-").map(Number);
+  const [a = 0, m = 0, d = 0] = s.split("-").map(Number);
   if (m < 1 || m > 12 || d < 1) return false;
   return d <= diasNoMes(a, m);
 }
@@ -25,12 +25,12 @@ export function formatarDataPtBr(s: string): string {
 }
 
 export function obterDiaSemanaIndice(s: string): number {
-  const [a, m, d] = s.split("-").map(Number);
+  const [a = 0, m = 1, d = 1] = s.split("-").map(Number);
   return new Date(a, m - 1, d).getDay();
 }
 
 export function adicionarDias(s: string, dias: number): string {
-  const [a, m, d] = s.split("-").map(Number);
+  const [a = 0, m = 1, d = 1] = s.split("-").map(Number);
   const dt = new Date(a, m - 1, d + dias, 12);
   return montarData(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 }

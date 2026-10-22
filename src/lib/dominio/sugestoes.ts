@@ -66,21 +66,23 @@ export function alocarExercicios(grupos: GrupoMuscular[], foco: FocoTreino): num
   if (grupos.length === 1) return [4];
   let orcamento = grupos.length === 2 ? 6 : 7;
   if (foco === "forca" || foco === "mobilidade") orcamento -= 1;
-  const pesos = grupos.map((g) => PESOS_GRUPOS[g]);
+  const pesos: number[] = grupos.map((g) => PESOS_GRUPOS[g]);
   const soma = pesos.reduce((a, b) => a + b, 0);
   const qtd = pesos.map((p) => Math.max(2, Math.round((orcamento * p) / soma)));
   let total = qtd.reduce((a, b) => a + b, 0);
+  const qtdA = qtd as number[];
+  void qtdA;
   const ordem = pesos.map((p, i) => ({ p, i })).sort((a, b) => b.p - a.p || a.i - b.i);
   while (total > orcamento) {
-    const alvo = [...ordem].reverse().find(({ i }) => qtd[i] > 2) ?? null;
-    const maior = ordem.find(({ i }) => qtd[i] > 2);
+    const alvo = [...ordem].reverse().find(({ i }) => qtd[i]! > 2) ?? null;
+    const maior = ordem.find(({ i }) => qtd[i]! > 2);
     const escolhido = maior ?? alvo;
     if (!escolhido) break;
-    qtd[escolhido.i]--;
+    qtd[escolhido.i]! -= 1;
     total--;
   }
   while (total < orcamento) {
-    qtd[ordem[0].i]++;
+    qtd[ordem[0]!.i]! += 1;
     total++;
   }
   return qtd;
@@ -88,7 +90,7 @@ export function alocarExercicios(grupos: GrupoMuscular[], foco: FocoTreino): num
 
 export function sugerirExercicios(grupos: GrupoMuscular[], foco: FocoPadrao): ItemExercicio[] {
   const qtd = alocarExercicios(grupos, foco);
-  return grupos.flatMap((g, i) => BIBLIOTECA[foco][g].slice(0, qtd[i]).map((e) => ({ ...e })));
+  return grupos.flatMap((g, i) => BIBLIOTECA[foco][g].slice(0, qtd[i] ?? 0).map((e) => ({ ...e })));
 }
 
 const chave = (gs: string[]) => [...new Set(gs)].sort().join("|");
@@ -103,9 +105,9 @@ export function resolverModeloPersonalizado(
     .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
   if (!candidatos.length) return null;
   return {
-    exercicios: candidatos[0].exercicios.map((e) => ({ ...e })),
+    exercicios: candidatos[0]!.exercicios.map((e) => ({ ...e })),
     total: candidatos.length,
-    modelo: candidatos[0],
+    modelo: candidatos[0]!,
   };
 }
 

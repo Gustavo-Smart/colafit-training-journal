@@ -36,11 +36,14 @@ interface Busca {
 }
 
 export const Route = createFileRoute("/planejar")({
-  validateSearch: (s: Record<string, unknown>): Busca => ({
-    data: typeof s.data === "string" && validarDataIso(s.data) ? s.data : undefined,
-    copiar: s.copiar === 1 || s.copiar === "1" ? 1 : undefined,
-    modo: s.modo === "treino" || s.modo === "ciclo" ? s.modo : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): Busca => {
+    const b: Busca = {};
+    const d = s["data"], c = s["copiar"], m = s["modo"];
+    if (typeof d === "string" && validarDataIso(d)) b.data = d;
+    if (c === 1 || c === "1") b.copiar = 1;
+    if (m === "treino" || m === "ciclo") b.modo = m;
+    return b;
+  },
   head: () => ({
     meta: [
       { title: "Planejar — Diário de Treino" },
@@ -93,7 +96,7 @@ function Planejar() {
     if (r) {
       setForm({
         data: busca.copiar ? hoje : r.data,
-        principal: r.grupos_musculares[0],
+        principal: r.grupos_musculares[0] ?? "Peito",
         combinacao: combinacaoDosGrupos(r.grupos_musculares),
         foco: r.foco,
         exercicios: r.exercicios.map((e) => ({ ...e })),
@@ -256,7 +259,7 @@ function Planejar() {
 
         <SecaoModelos
           onUsar={(gs, exs) => {
-            setForm((f) => ({ ...f, principal: gs[0], combinacao: combinacaoDosGrupos(gs), foco: "personalizado", exercicios: exs.map((e) => ({ ...e })) }));
+            setForm((f) => ({ ...f, principal: gs[0] ?? "Peito", combinacao: combinacaoDosGrupos(gs), foco: "personalizado", exercicios: exs.map((e) => ({ ...e })) }));
             setMsg({ tipo: "ok", texto: "Modelo carregado no formulário." });
             topoRef.current?.scrollIntoView({ behavior: "smooth" });
           }}
@@ -282,7 +285,7 @@ function SecaoModelos({ onUsar }: { onUsar: (g: GrupoMuscular[], e: ItemExercici
   const criar = async () => {
     const exs = texto.split("\n").map((l) => {
       const [n, s, r] = l.split(";").map((x) => x?.trim() ?? "");
-      return { nome: n, series: s ?? "", repeticoes: r ?? "" };
+      return { nome: n ?? "", series: s ?? "", repeticoes: r ?? "" };
     });
     const r = await salvarModelo(nome, gruposDaCombinacao(principal, comb), exs);
     if (!r.ok) return setMsg({ tipo: "erro", texto: r.erro ?? "Erro." });

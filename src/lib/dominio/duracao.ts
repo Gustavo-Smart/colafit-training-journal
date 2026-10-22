@@ -12,13 +12,13 @@ export function parsearTempoRepeticoes(texto: string): number {
   if (!t) return 35;
   if (t.includes("falha")) return 42;
   let m = t.match(/^(\d+(?:[.,]\d+)?)\s*min/);
-  if (m) return parseFloat(m[1].replace(",", ".")) * 60;
+  if (m) return parseFloat(m[1]!.replace(",", ".")) * 60;
   m = t.match(/^(\d+(?:[.,]\d+)?)\s*s/);
-  if (m) return parseFloat(m[1].replace(",", "."));
+  if (m) return parseFloat(m[1]!.replace(",", "."));
   m = t.match(/^(\d+)\s*-\s*(\d+)/);
-  if (m) return ((parseInt(m[1], 10) + parseInt(m[2], 10)) / 2) * CADENCIA;
+  if (m) return ((parseInt(m[1]!, 10) + parseInt(m[2]!, 10)) / 2) * CADENCIA;
   m = t.match(/^(\d+)/);
-  if (m) return parseInt(m[1], 10) * CADENCIA;
+  if (m) return parseInt(m[1]!, 10) * CADENCIA;
   return 35;
 }
 
