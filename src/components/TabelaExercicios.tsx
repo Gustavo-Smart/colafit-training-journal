@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { criarLinhaVazia, type ItemExercicio } from "@/lib/dominio/constantes";
+import { BotaoMotion } from "./motion/BotaoMotion";
 
 interface Props {
   linhas: ItemExercicio[];
@@ -28,14 +29,23 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
     <div className="space-y-2">
       {linhas.map((l, i) => (
         <div key={i} className="space-y-2 rounded-lg border bg-background/40 p-2">
-          <input
-            ref={(el) => campoNome(el, i)}
-            className="campo"
-            placeholder="Ex: Supino reto"
-            aria-label={`Exercício ${i + 1}`}
-            value={l.nome}
-            onChange={(e) => atualizar(i, { nome: e.target.value })}
-          />
+          <div className="flex gap-2">
+            <input
+              ref={(el) => campoNome(el, i)}
+              className="campo"
+              placeholder="Ex: Supino reto"
+              aria-label={`Exercício ${i + 1}`}
+              value={l.nome}
+              onChange={(e) => atualizar(i, { nome: e.target.value })}
+            />
+            <BotaoMotion
+              nome={l.nome}
+              variante="campo"
+              detalhe={
+                l.series || l.repeticoes ? `${l.series || "3"} × ${l.repeticoes || "—"}` : ""
+              }
+            />
+          </div>
           <div className="grid grid-cols-[4.5rem_1fr_2.25rem] items-end gap-2">
             <div>
               <span

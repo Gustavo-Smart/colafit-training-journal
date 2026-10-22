@@ -43,6 +43,23 @@ Quando o rascunho HTML e a spec divergem, **a spec vence** (pares de combinaçã
 - Faixa lateral na cor do grupo, pílula de foco, botões tracejados e mensagens que somem sozinhas.
 - Fluxos: editar com troca de data, copiar para hoje, salvar como modelo, usar modelo no foco "Personalizado", relatório do ciclo.
 
+## Motions 3D dos exercícios
+
+Cada exercício tem um botão (ícone de rotação 3D) que abre um drawer com um **manequim 3D animado**, músculos realçados na cor do grupo e dica de execução. O botão aparece em `TabelaResumo` (painel do dia e histórico) e ao lado do nome no editor (`TabelaExercicios`).
+
+| Peça                                                             | Onde                                           |
+| ---------------------------------------------------------------- | ---------------------------------------------- |
+| Padrões de movimento (≈ 80) e poses-chave                        | `src/lib/motions/motions.ts`                   |
+| Nome do exercício → motion (acentos, "leve/pesado", texto livre) | `src/lib/motions/resolver.ts`                  |
+| Interpolação de poses (puro, testável)                           | `src/lib/motions/pose.ts`                      |
+| Manequim, adereços e apoio no chão (three.js)                    | `src/components/motion/manequim.ts`            |
+| Cena, controles e ciclo de vida do WebGL                         | `src/components/motion/VisualizadorMotion.tsx` |
+| Botão + drawer (carrega o three.js só ao abrir)                  | `src/components/motion/BotaoMotion.tsx`        |
+
+- **Sem assets externos**: o movimento é gerado por ângulos de juntas (convenções em `tipos.ts`), então não há GIF/GLB para baixar nem licença de terceiros.
+- **Novo exercício no catálogo**: adicione uma regra em `resolver.ts` apontando para um motion existente (ou crie um motion novo). O teste de cobertura falha se algum nome de `BIBLIOTECA` ficar sem animação.
+- **Acessibilidade e mobile**: `prefers-reduced-motion` inicia pausado; o gesto horizontal gira a vista e o vertical continua rolando a página; o canvas só roda enquanto o drawer está aberto.
+
 ## Backlog — "A definir"
 
 Itens fora do escopo atual, sem regras inventadas: autenticação multiusuário (`user_id` + RLS), deploy em nuvem, carga/peso por série (kg, RPE, 1RM), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso, exportação (CSV/JSON/PDF) e PWA offline.

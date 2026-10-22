@@ -5,17 +5,29 @@ import { toast } from "sonner";
 import { formatarDataPtBr } from "@/lib/dominio/datas";
 import { estimarDuracaoMinutos, formatarDuracao } from "@/lib/dominio/duracao";
 import { excluirRegistro, restaurarRegistro } from "@/lib/acoes";
+import { resolverMotion } from "@/lib/motions/resolver";
+import { BotaoMotion } from "./motion/BotaoMotion";
 import { BadgeGrupo } from "./ui-colafit";
 
 export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
+  const algumaAnimacao = registro.exercicios.some((e) => resolverMotion(e.nome));
   return (
     <ul className="divide-y divide-border">
       {registro.exercicios.map((e, i) => (
-        <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <span className="min-w-0 break-words">{e.nome}</span>
+        <li
+          key={i}
+          className={`flex items-center gap-2 text-sm ${algumaAnimacao ? "py-1" : "py-2"}`}
+        >
+          <span className="min-w-0 flex-1 break-words">{e.nome}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {e.series || "3"} × {e.repeticoes || "—"}
           </span>
+          <BotaoMotion
+            nome={e.nome}
+            variante="resumo"
+            reservarEspaco={algumaAnimacao}
+            detalhe={`${e.series || "3"} × ${e.repeticoes || "—"}`}
+          />
         </li>
       ))}
     </ul>
