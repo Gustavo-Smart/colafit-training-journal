@@ -44,8 +44,8 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
   };
 
   return (
-    <section className="cartao" aria-label="Calendário mensal de treinos">
-      <div className="mb-3 flex items-center gap-2">
+    <section className="cartao p-3 min-[360px]:p-4" aria-label="Calendário mensal de treinos">
+      <div className="mb-3 flex items-center gap-1 min-[360px]:gap-2">
         <button
           type="button"
           className="btn btn-sm btn-fantasma"
@@ -54,7 +54,7 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
         >
           <ChevronLeft className="size-4" />
         </button>
-        <h2 className="flex-1 text-center text-2xl font-bold" aria-live="polite">
+        <h2 className="min-w-0 flex-1 text-center text-2xl font-bold" aria-live="polite">
           {NOMES_MESES[visivel.mes - 1]}{" "}
           <span className="font-mono text-base text-muted-foreground">{visivel.ano}</span>
         </h2>

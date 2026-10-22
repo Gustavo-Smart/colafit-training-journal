@@ -92,7 +92,7 @@ export function SecaoCicloSemanal() {
                 </select>
               </div>
               {treino && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                   <SeletorCombinacao
                     id={`ciclo-${idx}`}
                     compacto
@@ -104,7 +104,7 @@ export function SecaoCicloSemanal() {
                   />
                   <select
                     aria-label={`Foco de ${nome}`}
-                    className="campo col-span-2 h-10 px-2 text-sm"
+                    className="campo h-11 px-2 min-[360px]:col-span-2"
                     value={dia.foco}
                     onChange={(e) => atualizar(dia, { foco: e.target.value as FocoTreino })}
                   >
@@ -123,7 +123,7 @@ export function SecaoCicloSemanal() {
 
       <div className="cartao space-y-3">
         <h3 className="text-lg font-bold">Gerar treinos do padrão semanal</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           <div>
             <label className="rotulo" htmlFor="ciclo-inicio">
               Gerar a partir de

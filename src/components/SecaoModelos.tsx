@@ -43,7 +43,7 @@ export function SecaoModelos({ onUsar }: Props) {
 
   return (
     <section className="scroll-mt-4 space-y-3" aria-labelledby="titulo-modelos">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="titulo-modelos" className="text-2xl font-bold">
           Modelos
         </h2>
@@ -75,7 +75,7 @@ export function SecaoModelos({ onUsar }: Props) {
               onChange={(e) => setNome(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
             <SeletorCombinacao
               id="modelo"
               principal={principal}
@@ -126,7 +126,7 @@ export function SecaoModelos({ onUsar }: Props) {
             ))}
             <span className="sr-only">{rotuloCombinacao(m.grupos_musculares)}</span>
           </div>
-          <p className="font-mono text-xs leading-relaxed text-muted-foreground">
+          <p className="break-words font-mono text-xs leading-relaxed text-muted-foreground">
             {m.exercicios.map((e) => `${e.nome} — ${e.series}x${e.repeticoes}`).join(" · ")}
           </p>
           <div className="flex gap-2">

@@ -18,7 +18,7 @@ interface Props {
 
 /** Grupo principal + combinação reativa. Trocar o principal redefine a combinação se ela deixar de valer. */
 export function SeletorCombinacao({ principal, combinacao, onChange, id, compacto }: Props) {
-  const classe = compacto ? "campo h-10 px-2 text-sm" : "campo";
+  const classe = compacto ? "campo h-11 px-2" : "campo";
   return (
     <>
       <div>

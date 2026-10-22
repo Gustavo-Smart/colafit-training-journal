@@ -8,7 +8,7 @@ export function MenuNovoTreino({ data }: { data?: string | undefined }) {
   const fechar = () => setAberto(false);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 mx-auto max-w-md">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md">
       <div className="flex flex-col items-end gap-2 px-4">
         {aberto && (
           <div className="pointer-events-auto flex flex-col items-end gap-2 animate-in fade-in slide-in-from-bottom-2">

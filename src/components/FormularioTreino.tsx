@@ -164,7 +164,7 @@ export function FormularioTreino({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <SeletorCombinacao
           id="treino"
           principal={valor.principal}
@@ -196,7 +196,7 @@ export function FormularioTreino({
       </div>
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xl font-bold">Exercícios</h3>
           <button
             type="button"
@@ -277,7 +277,7 @@ export function FormularioTreino({
 
       <Mensagem msg={mensagem} onFechar={() => onMensagem(null)} />
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         <button
           type="button"
           className="btn btn-secundario"

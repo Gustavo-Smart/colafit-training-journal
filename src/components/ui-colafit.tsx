@@ -59,7 +59,7 @@ export function NavegacaoInferior() {
 
 export function Cabecalho({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
   return (
-    <header className="topo-gradiente px-4 pb-4 pt-8">
+    <header className="topo-gradiente px-4 pb-4 pt-[max(2rem,calc(env(safe-area-inset-top)+0.75rem))]">
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">ColaFit</p>
       <h1 className="text-4xl font-extrabold leading-none">{titulo}</h1>
       {subtitulo && <p className="mt-1 text-sm text-muted-foreground">{subtitulo}</p>}

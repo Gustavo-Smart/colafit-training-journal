@@ -84,11 +84,28 @@
   html {
     color-scheme: dark;
   }
+  html {
+    /* Remove o atraso e o zoom por toque duplo em controles; o zoom por pinça continua disponível. */
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   h1,
   h2,
@@ -106,8 +123,15 @@
   .rotulo {
     @apply mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground;
   }
+  /* 16px evita o zoom automático do Safari/iOS ao focar um campo; min-w-0 impede que inputs de data estourem grids. */
   .campo {
-    @apply h-11 w-full rounded-lg border bg-input px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30;
+    @apply h-11 w-full min-w-0 rounded-lg border bg-input px-3 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30;
+  }
+  input[type="date"].campo {
+    @apply min-h-11 appearance-none text-left;
+  }
+  input[type="date"].campo::-webkit-date-and-time-value {
+    @apply text-left;
   }
   textarea.campo {
     @apply h-auto py-2;
@@ -115,8 +139,9 @@
   .btn {
     @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
+  /* Alvo de toque mínimo de 40px (o botão padrão tem 44px). */
   .btn-sm {
-    @apply h-9 px-3 text-xs;
+    @apply h-10 min-w-10 px-3 text-xs;
   }
   .btn-primario {
     @apply bg-primary text-primary-foreground hover:brightness-110;

@@ -10,7 +10,7 @@ export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
     <ul className="divide-y divide-border">
       {registro.exercicios.map((e, i) => (
         <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <span>{e.nome}</span>
+          <span className="min-w-0 break-words">{e.nome}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {e.series || "3"} × {e.repeticoes || "—"}
           </span>

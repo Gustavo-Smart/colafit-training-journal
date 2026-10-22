@@ -16,7 +16,7 @@ export function ItemHistorico({ registro }: { registro: RegistroTreino }) {
     >
       <button
         type="button"
-        className="flex w-full items-baseline gap-2 text-left"
+        className="flex w-full flex-wrap items-baseline gap-x-2 text-left"
         aria-expanded={aberto}
         onClick={() => setAberto((a) => !a)}
       >
