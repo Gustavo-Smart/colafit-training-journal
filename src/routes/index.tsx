@@ -30,7 +30,7 @@ function Inicio() {
 
   useEffect(() => {
     const h = obterDataHojeLocal();
-    const [a, m] = h.split("-").map(Number);
+    const [a = 2026, m = 1] = h.split("-").map(Number);
     setHoje(h);
     setSelecionado(h);
     setMes({ ano: a, mes: m });
@@ -47,7 +47,7 @@ function Inicio() {
       return n < 1 ? { ano: ano - 1, mes: 12 } : n > 12 ? { ano: ano + 1, mes: 1 } : { ano, mes: n };
     });
   const irHoje = () => {
-    const [a, m] = hoje.split("-").map(Number);
+    const [a = 2026, m = 1] = hoje.split("-").map(Number);
     setMes({ ano: a, mes: m });
     setSelecionado(hoje);
   };
@@ -92,7 +92,7 @@ function Inicio() {
                   {dia}
                   <span
                     className="size-1.5 rounded-full"
-                    style={{ background: r ? corGrupo(r.grupos_musculares[0]) : "transparent" }}
+                    style={{ background: r ? corGrupo(r.grupos_musculares[0]!) : "transparent" }}
                   />
                 </button>
               );
@@ -134,7 +134,7 @@ function Inicio() {
         <div className="relative flex flex-col items-end gap-2 px-4">
           {menu && (
             <div className="flex flex-col items-end gap-2 animate-in fade-in slide-in-from-bottom-2">
-              <Link to="/planejar" search={{ modo: "treino", data: selecionado || undefined }} className="btn btn-secundario border">
+              <Link to="/planejar" search={selecionado ? { modo: "treino", data: selecionado } : { modo: "treino" }} className="btn btn-secundario border">
                 <Dumbbell className="size-4" /> Treino avulso
               </Link>
               <Link to="/planejar" search={{ modo: "ciclo" }} className="btn btn-secundario border">
