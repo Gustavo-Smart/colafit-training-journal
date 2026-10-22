@@ -9,7 +9,7 @@ export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
   return (
     <ul className="divide-y divide-border">
       {registro.exercicios.map((e, i) => (
-        <li key={i} className="flex items-center justify-between gap-2 py-2 text-sm">
+        <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
           <span>{e.nome}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {e.series || "3"} × {e.repeticoes || "—"}
@@ -30,10 +30,12 @@ export function AcoesTreino({ data }: { data: string }) {
         <Copy className="size-3.5" /> Copiar
       </Link>
       <button
-        className="btn btn-sm btn-fantasma ml-auto"
+        type="button"
+        className="btn btn-sm btn-fantasma ml-auto hover:text-destructive"
         aria-label="Excluir treino"
         onClick={() => {
-          if (window.confirm("Excluir este treino? Esta ação não pode ser desfeita.")) void excluirRegistro(data);
+          if (window.confirm("Excluir este treino? Esta ação não pode ser desfeita."))
+            void excluirRegistro(data);
         }}
       >
         <Trash2 className="size-4" />
@@ -48,7 +50,7 @@ export function CabecalhoTreino({ registro }: { registro: RegistroTreino }) {
       {registro.grupos_musculares.map((g) => (
         <BadgeGrupo key={g} grupo={g} />
       ))}
-      <span className="text-xs text-muted-foreground">{ROTULOS_FOCO[registro.foco]}</span>
+      <span className="pilula">{ROTULOS_FOCO[registro.foco]}</span>
       <span className="ml-auto font-mono text-sm text-primary">
         {formatarDuracao(estimarDuracaoMinutos(registro.exercicios, registro.foco))}
       </span>

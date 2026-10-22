@@ -36,14 +36,17 @@ const ITENS = [
 
 export function NavegacaoInferior() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/90 backdrop-blur">
-      <div className="mx-auto grid max-w-md grid-cols-3">
+    <nav
+      aria-label="Navegação principal"
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:border-x"
+    >
+      <div className="grid grid-cols-3">
         {ITENS.map(({ to, rotulo, Icone }) => (
           <Link
             key={to}
             to={to}
             activeOptions={{ exact: true, includeSearch: false }}
-            className="flex flex-col items-center gap-1 py-3 text-xs text-muted-foreground transition data-[status=active]:text-primary"
+            className="flex flex-col items-center gap-1 py-3 text-xs text-muted-foreground transition data-[status=active]:font-semibold data-[status=active]:text-primary"
           >
             <Icone className="size-5" />
             {rotulo}

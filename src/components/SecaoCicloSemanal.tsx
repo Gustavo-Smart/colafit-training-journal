@@ -1,0 +1,171 @@
+import { Loader2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import {
+  DIAS_SEMANA_ROTULOS,
+  FOCOS,
+  ORDEM_EXIBICAO_SEMANA,
+  ROTULOS_FOCO,
+  type DiaCiclo,
+  type FocoTreino,
+  type ResultadoCiclo,
+} from "@/lib/dominio/constantes";
+import { combinacaoDosGrupos, gruposDaCombinacao } from "@/lib/dominio/combinacoes";
+import { MAX_SEMANAS, MIN_SEMANAS, limitarSemanas } from "@/lib/dominio/ciclo";
+import { adicionarDias, formatarDataPtBr, obterDataHojeLocal } from "@/lib/dominio/datas";
+import { aplicarCiclo, atualizarDiaCiclo, useDados } from "@/lib/acoes";
+import { Mensagem, type Msg } from "./Mensagem";
+import { SeletorCombinacao } from "./SeletorCombinacao";
+
+const plural = (n: number, singular: string, pluralForma: string) =>
+  `${n} ${n === 1 ? singular : pluralForma}`;
+
+function resumoDoCiclo(r: ResultadoCiclo, inicio: string, semanas: number): string {
+  const fim = adicionarDias(inicio, semanas * 7 - 1);
+  const partes = [
+    `${plural(r.criados, "treino criado", "treinos criados")} entre ${formatarDataPtBr(inicio)} e ${formatarDataPtBr(fim)}`,
+    `${plural(r.jaExistentes, "dia ignorado (já tinha treino)", "dias ignorados (já tinham treino)")}`,
+    `${plural(r.semModelo, "dia sem modelo/sugestão", "dias sem modelo/sugestão")}`,
+  ];
+  return partes.join(" · ");
+}
+
+export function SecaoCicloSemanal() {
+  const { ciclo_semanal_dias } = useDados();
+  const [inicio, setInicio] = useState("");
+  const [semanas, setSemanas] = useState(String(4));
+  const [msg, setMsg] = useState<Msg>(null);
+  const [isPending, startTransition] = useTransition();
+
+  useEffect(() => setInicio(obterDataHojeLocal()), []);
+
+  const temTreino = ciclo_semanal_dias.some((d) => d.tipo === "treino");
+
+  const atualizar = (dia: DiaCiclo, p: Partial<DiaCiclo>) =>
+    startTransition(async () => {
+      const r = await atualizarDiaCiclo({ ...dia, ...p });
+      if (!r.ok) setMsg({ tipo: "erro", texto: r.erro ?? "Não foi possível atualizar o dia." });
+    });
+
+  const gerar = () => {
+    const qtd = limitarSemanas(parseInt(semanas, 10));
+    setSemanas(String(qtd));
+    startTransition(async () => {
+      const r = await aplicarCiclo(inicio, qtd);
+      setMsg(
+        r.ok
+          ? { tipo: "ok", texto: resumoDoCiclo(r, inicio, qtd) }
+          : { tipo: "erro", texto: r.erro ?? "Não foi possível gerar o ciclo." },
+      );
+    });
+  };
+
+  return (
+    <section className="space-y-3" aria-labelledby="titulo-ciclo">
+      <h2 id="titulo-ciclo" className="text-2xl font-bold">
+        Ciclo semanal
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Defina o padrão fixo da semana e depois gere os treinos repetindo esse padrão. Dias que já
+        têm registro nunca são sobrescritos.
+      </p>
+
+      <div className="space-y-2">
+        {ORDEM_EXIBICAO_SEMANA.map((idx) => {
+          const dia = ciclo_semanal_dias.find((d) => d.dia_semana === idx);
+          if (!dia) return null;
+          const nome = DIAS_SEMANA_ROTULOS[idx];
+          const principal = dia.grupos_musculares[0] ?? "Peito";
+          const combinacao = combinacaoDosGrupos(dia.grupos_musculares);
+          const treino = dia.tipo === "treino";
+          return (
+            <div key={idx} className={`cartao space-y-2 p-3 ${treino ? "" : "opacity-70"}`}>
+              <div className="flex items-center gap-3">
+                <span className="w-24 font-display text-lg font-bold uppercase">{nome}</span>
+                <select
+                  aria-label={`Tipo de ${nome}`}
+                  className="campo h-10 flex-1"
+                  value={dia.tipo}
+                  onChange={(e) => atualizar(dia, { tipo: e.target.value as DiaCiclo["tipo"] })}
+                >
+                  <option value="treino">Treino</option>
+                  <option value="descanso">Descanso</option>
+                </select>
+              </div>
+              {treino && (
+                <div className="grid grid-cols-2 gap-2">
+                  <SeletorCombinacao
+                    id={`ciclo-${idx}`}
+                    compacto
+                    principal={principal}
+                    combinacao={combinacao}
+                    onChange={(p, c) =>
+                      atualizar(dia, { grupos_musculares: gruposDaCombinacao(p, c) })
+                    }
+                  />
+                  <select
+                    aria-label={`Foco de ${nome}`}
+                    className="campo col-span-2 h-10 px-2 text-sm"
+                    value={dia.foco}
+                    onChange={(e) => atualizar(dia, { foco: e.target.value as FocoTreino })}
+                  >
+                    {FOCOS.map((f) => (
+                      <option key={f} value={f}>
+                        {ROTULOS_FOCO[f]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="cartao space-y-3">
+        <h3 className="text-lg font-bold">Gerar treinos do padrão semanal</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="rotulo" htmlFor="ciclo-inicio">
+              Gerar a partir de
+            </label>
+            <input
+              id="ciclo-inicio"
+              type="date"
+              className="campo font-mono"
+              value={inicio}
+              onChange={(e) => setInicio(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="rotulo" htmlFor="ciclo-semanas">
+              Semanas ({MIN_SEMANAS}–{MAX_SEMANAS})
+            </label>
+            <input
+              id="ciclo-semanas"
+              type="text"
+              inputMode="numeric"
+              className="campo font-mono"
+              value={semanas}
+              onChange={(e) => setSemanas(e.target.value.replace(/\D/g, ""))}
+              onBlur={() => setSemanas(String(limitarSemanas(parseInt(semanas, 10))))}
+            />
+          </div>
+        </div>
+        {!temTreino && (
+          <p className="text-sm text-muted-foreground">
+            Marque ao menos um dia da semana como treino para gerar.
+          </p>
+        )}
+        <button
+          type="button"
+          className="btn btn-primario w-full"
+          disabled={isPending || !temTreino}
+          onClick={gerar}
+        >
+          {isPending && <Loader2 className="size-4 animate-spin" />} Gerar treinos do padrão semanal
+        </button>
+        <Mensagem msg={msg} />
+      </div>
+    </section>
+  );
+}

@@ -36,6 +36,22 @@ export function adicionarDias(s: string, dias: number): string {
 }
 
 export const NOMES_MESES = [
-  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
 ];
+
+/** "2026-10-22" → "22 de outubro de 2026" */
+export function formatarDataExtenso(s: string): string {
+  const [a = "", m = "1", d = "1"] = s.split("-");
+  return `${Number(d)} de ${NOMES_MESES[Number(m) - 1]?.toLowerCase() ?? ""} de ${a}`;
+}

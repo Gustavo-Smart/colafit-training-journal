@@ -6,20 +6,39 @@ import {
 } from "./constantes";
 
 const CADENCIA = 3.5;
+const SEGUNDOS_PADRAO_SERIE = 35;
+const SEGUNDOS_ATE_FALHA = 42;
 
+const NUM = "\\d+(?:[.,]\\d+)?";
+/** "30s", "2min", e também faixas com unidade: "30-45s", "15-20min". */
+const COM_UNIDADE = new RegExp(
+  `^(${NUM})(?:\\s*-\\s*(${NUM}))?\\s*(min(?:utos?)?|seg(?:undos?)?|s)\\b`,
+);
+const FAIXA = /^(\d+)\s*-\s*(\d+)/;
+const SIMPLES = /^(\d+)/;
+
+const paraNumero = (valor: string) => parseFloat(valor.replace(",", "."));
+
+/** Tempo estimado de execução de UMA série, em segundos, a partir do texto de repetições (RN-06). */
 export function parsearTempoRepeticoes(texto: string): number {
   const t = (texto ?? "").trim().toLowerCase();
-  if (!t) return 35;
-  if (t.includes("falha")) return 42;
-  let m = t.match(/^(\d+(?:[.,]\d+)?)\s*min/);
-  if (m) return parseFloat(m[1]!.replace(",", ".")) * 60;
-  m = t.match(/^(\d+(?:[.,]\d+)?)\s*s/);
-  if (m) return parseFloat(m[1]!.replace(",", "."));
-  m = t.match(/^(\d+)\s*-\s*(\d+)/);
-  if (m) return ((parseInt(m[1]!, 10) + parseInt(m[2]!, 10)) / 2) * CADENCIA;
-  m = t.match(/^(\d+)/);
-  if (m) return parseInt(m[1]!, 10) * CADENCIA;
-  return 35;
+  if (!t) return SEGUNDOS_PADRAO_SERIE;
+  if (t.includes("falha")) return SEGUNDOS_ATE_FALHA;
+
+  const unidade = t.match(COM_UNIDADE);
+  if (unidade) {
+    const inicio = paraNumero(unidade[1]!);
+    const valor = unidade[2] ? (inicio + paraNumero(unidade[2])) / 2 : inicio;
+    return unidade[3]!.startsWith("m") ? valor * 60 : valor;
+  }
+
+  const faixa = t.match(FAIXA);
+  if (faixa) return ((parseInt(faixa[1]!, 10) + parseInt(faixa[2]!, 10)) / 2) * CADENCIA;
+
+  const simples = t.match(SIMPLES);
+  if (simples) return parseInt(simples[1]!, 10) * CADENCIA;
+
+  return SEGUNDOS_PADRAO_SERIE;
 }
 
 export function estimarDuracaoMinutos(exercicios: ItemExercicio[], foco: FocoTreino): number {

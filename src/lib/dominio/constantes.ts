@@ -83,7 +83,15 @@ export const PESOS_GRUPOS: Record<GrupoMuscular, number> = {
 
 export const OBSERVACAO_CICLO = "Gerado automaticamente pelo ciclo de treino.";
 
-export const DIAS_SEMANA_ROTULOS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const DIAS_SEMANA_ROTULOS = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+];
 /** Ordem de exibição: Seg a Dom */
 export const ORDEM_EXIBICAO_SEMANA = [1, 2, 3, 4, 5, 6, 0];
 
@@ -92,6 +100,12 @@ export interface ItemExercicio {
   series: string;
   repeticoes: string;
 }
+
+export const criarLinhaVazia = (): ItemExercicio => ({ nome: "", series: "", repeticoes: "" });
+
+/** Defaults aplicados na persistência quando séries/repetições ficam em branco (solution.md §4.2). */
+export const SERIES_PADRAO = "3";
+export const REPETICOES_PADRAO = "10";
 
 export interface RegistroTreino {
   id: string;

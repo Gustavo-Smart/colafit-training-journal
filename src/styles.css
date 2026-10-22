@@ -70,38 +70,87 @@
   --grupo-corpo-inteiro: #6366f1;
 
   --sombra-fab: 0 12px 30px -8px color-mix(in oklab, var(--primary) 60%, transparent);
-  --gradiente-topo: radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 60%);
+  --gradiente-topo: radial-gradient(
+    120% 60% at 0% 0%,
+    color-mix(in oklab, var(--primary) 18%, transparent),
+    transparent 60%
+  );
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html { color-scheme: dark; }
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    color-scheme: dark;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
 }
 
 @layer components {
-  .cartao { @apply rounded-xl border bg-card p-4; }
-  .rotulo { @apply mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground; }
+  .cartao {
+    @apply rounded-xl border bg-card p-4;
+  }
+  .rotulo {
+    @apply mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground;
+  }
   .campo {
     @apply h-11 w-full rounded-lg border bg-input px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30;
   }
-  textarea.campo { @apply h-auto py-2; }
+  textarea.campo {
+    @apply h-auto py-2;
+  }
   .btn {
     @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
-  .btn-sm { @apply h-9 px-3 text-xs; }
-  .btn-primario { @apply bg-primary text-primary-foreground hover:brightness-110; }
-  .btn-secundario { @apply bg-secondary text-secondary-foreground hover:bg-accent; }
-  .btn-fantasma { @apply text-muted-foreground hover:bg-secondary hover:text-foreground; }
-  .btn-perigo { @apply border border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground; }
-  .fab { box-shadow: var(--sombra-fab); }
-  .topo-gradiente { background-image: var(--gradiente-topo); }
-  .mensagem-ok { @apply rounded-lg border border-sucesso/40 bg-sucesso/10 px-3 py-2 text-sm text-sucesso; }
-  .mensagem-erro { @apply rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive; }
+  .btn-sm {
+    @apply h-9 px-3 text-xs;
+  }
+  .btn-primario {
+    @apply bg-primary text-primary-foreground hover:brightness-110;
+  }
+  .btn-secundario {
+    @apply bg-secondary text-secondary-foreground hover:bg-accent;
+  }
+  .btn-fantasma {
+    @apply text-muted-foreground hover:bg-secondary hover:text-foreground;
+  }
+  .btn-perigo {
+    @apply border border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground;
+  }
+  /* Botões tracejados herdados do rascunho HTML ("+ Adicionar exercício", "Gerar treino sugerido") */
+  .btn-tracejado {
+    @apply border border-dashed border-primary/60 text-primary hover:border-solid hover:bg-primary/10;
+  }
+  .pilula {
+    @apply inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground;
+  }
+  /* Faixa lateral na cor do grupo principal (histórico, modelos) */
+  .cartao-faixa {
+    border-left: 4px solid var(--faixa, var(--border));
+  }
+  .fab {
+    box-shadow: var(--sombra-fab);
+  }
+  .topo-gradiente {
+    background-image: var(--gradiente-topo);
+  }
+  .mensagem-ok {
+    @apply rounded-lg border border-sucesso/40 bg-sucesso/10 px-3 py-2 text-sm text-sucesso;
+  }
+  .mensagem-erro {
+    @apply rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive;
+  }
 }

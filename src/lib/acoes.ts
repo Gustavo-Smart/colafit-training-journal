@@ -1,10 +1,13 @@
 /**
  * Camada de "ações" (equivalente às Server Actions da spec) sobre armazenamento
- * local no navegador. Mantém os contratos { ok, erro } e ResultadoCiclo.
+ * local no navegador (localStorage). Mantém os contratos { ok, erro } e ResultadoCiclo.
+ *
+ * Toda regra de negócio vive em `./dominio`; aqui só há persistência, ids e carimbos de tempo.
+ * Trocar o armazenamento por Supabase significa reimplementar `lerEstado`/`gravar`
+ * e as ações abaixo, sem tocar no domínio nem na UI.
  */
 import { useSyncExternalStore } from "react";
 import {
-  OBSERVACAO_CICLO,
   type DiaCiclo,
   type FocoTreino,
   type GrupoMuscular,
@@ -14,8 +17,9 @@ import {
   type Resultado,
   type ResultadoCiclo,
 } from "./dominio/constantes";
-import { adicionarDias, obterDiaSemanaIndice, validarDataIso } from "./dominio/datas";
-import { resolverModeloPersonalizado, sanitizarExercicios, sugerirExercicios } from "./dominio/sugestoes";
+import { calcularCiclo } from "./dominio/ciclo";
+import { validarDataIso } from "./dominio/datas";
+import { sanitizarExercicios } from "./dominio/sugestoes";
 
 interface Estado {
   registros_treino: RegistroTreino[];
@@ -24,8 +28,9 @@ interface Estado {
 }
 
 const CHAVE = "colafit:v1";
+const ERRO_BANCO = "Falha de comunicação com o banco de dados local.";
 
-const SEED_CICLO: DiaCiclo[] = [
+const CICLO_PADRAO: DiaCiclo[] = [
   { dia_semana: 0, tipo: "descanso", grupos_musculares: ["Peito"], foco: "geral" },
   { dia_semana: 1, tipo: "treino", grupos_musculares: ["Peito", "Tríceps"], foco: "geral" },
   { dia_semana: 2, tipo: "descanso", grupos_musculares: ["Peito"], foco: "geral" },
@@ -35,31 +40,52 @@ const SEED_CICLO: DiaCiclo[] = [
   { dia_semana: 6, tipo: "descanso", grupos_musculares: ["Peito"], foco: "geral" },
 ];
 
-const VAZIO: Estado = { registros_treino: [], modelos_treino: [], ciclo_semanal_dias: SEED_CICLO };
+const VAZIO: Estado = {
+  registros_treino: [],
+  modelos_treino: [],
+  ciclo_semanal_dias: CICLO_PADRAO,
+};
 
 let estado: Estado = VAZIO;
 let carregado = false;
 const ouvintes = new Set<() => void>();
 
-function carregar() {
-  if (carregado || typeof window === "undefined") return;
-  carregado = true;
+function lerEstado(): Estado {
   try {
     const bruto = window.localStorage.getItem(CHAVE);
-    if (bruto) estado = { ...VAZIO, ...(JSON.parse(bruto) as Estado) };
+    return bruto ? { ...VAZIO, ...(JSON.parse(bruto) as Partial<Estado>) } : VAZIO;
   } catch {
-    estado = VAZIO;
+    return VAZIO;
   }
 }
 
+function carregar() {
+  if (carregado || typeof window === "undefined") return;
+  carregado = true;
+  estado = lerEstado();
+  // Mantém abas abertas em sincronia.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CHAVE) return;
+    estado = lerEstado();
+    revalidarPaginasDeDados();
+  });
+}
+
+/** Persiste primeiro; só atualiza a memória se o armazenamento aceitar (cota cheia, modo privado...). */
 function gravar(novo: Estado) {
-  estado = novo;
   window.localStorage.setItem(CHAVE, JSON.stringify(novo));
+  estado = novo;
   revalidarPaginasDeDados();
 }
 
 export function revalidarPaginasDeDados() {
   ouvintes.forEach((f) => f());
+}
+
+/** Volta ao estado inicial (ciclo padrão, sem treinos nem modelos). Usado em testes. */
+export function redefinirDadosLocais() {
+  carregar();
+  gravar({ ...VAZIO, ciclo_semanal_dias: CICLO_PADRAO.map((d) => ({ ...d })) });
 }
 
 function assinar(f: () => void) {
@@ -75,13 +101,27 @@ export function useDados(): Estado & { pronto: boolean } {
     () => (carregado ? estado : VAZIO),
     () => VAZIO,
   );
-  const pronto = useSyncExternalStore(assinar, () => carregado, () => false);
+  const pronto = useSyncExternalStore(
+    assinar,
+    () => carregado,
+    () => false,
+  );
   return { ...s, pronto };
 }
 
 const agoraIso = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
-const ERRO_BANCO = "Falha de comunicação com o banco de dados local.";
+
+/** Executa uma mutação garantindo o contrato { ok, erro } mesmo diante de falhas de armazenamento. */
+async function executar(operacao: () => Resultado): Promise<Resultado> {
+  try {
+    carregar();
+    return operacao();
+  } catch (erro) {
+    console.error("[colafit] falha na persistência local", erro);
+    return { ok: false, erro: ERRO_BANCO };
+  }
+}
 
 export interface EntradaRegistro {
   data: string;
@@ -92,15 +132,17 @@ export interface EntradaRegistro {
   observacoes: string;
 }
 
-export async function salvarRegistro(e: EntradaRegistro): Promise<Resultado> {
-  try {
-    carregar();
+export function salvarRegistro(e: EntradaRegistro): Promise<Resultado> {
+  return executar(() => {
     if (!validarDataIso(e.data)) return { ok: false, erro: "Informe uma data válida." };
     const exercicios = sanitizarExercicios(e.exercicios);
     if (!exercicios.length) return { ok: false, erro: "Informe ao menos um exercício com nome." };
     if (!e.grupos_musculares.length) return { ok: false, erro: "Selecione o grupo muscular." };
+
     const existente = estado.registros_treino.find((r) => r.data === e.data);
-    const original = e.dataOriginal ? estado.registros_treino.find((r) => r.data === e.dataOriginal) : undefined;
+    const original = e.dataOriginal
+      ? estado.registros_treino.find((r) => r.data === e.dataOriginal)
+      : undefined;
     const base = original ?? existente;
     const novo: RegistroTreino = {
       id: base?.id ?? uuid(),
@@ -112,115 +154,95 @@ export async function salvarRegistro(e: EntradaRegistro): Promise<Resultado> {
       criado_em: base?.criado_em ?? agoraIso(),
       atualizado_em: agoraIso(),
     };
+    // RN-07/RN-08: um registro por data; trocar a data remove a anterior na mesma gravação.
     const restantes = estado.registros_treino.filter(
       (r) => r.data !== e.data && !(e.dataOriginal && r.data === e.dataOriginal),
     );
     gravar({ ...estado, registros_treino: [...restantes, novo] });
     return { ok: true };
-  } catch {
-    return { ok: false, erro: ERRO_BANCO };
-  }
-}
-
-export async function excluirRegistro(data: string): Promise<Resultado> {
-  carregar();
-  gravar({ ...estado, registros_treino: estado.registros_treino.filter((r) => r.data !== data) });
-  return { ok: true };
-}
-
-export async function limparRegistros(): Promise<Resultado> {
-  carregar();
-  gravar({ ...estado, registros_treino: [] });
-  return { ok: true };
-}
-
-export async function salvarModelo(nome: string, grupos: GrupoMuscular[], exs: ItemExercicio[]): Promise<Resultado> {
-  carregar();
-  if (!nome.trim()) return { ok: false, erro: "Informe o nome do modelo." };
-  if (!grupos.length) return { ok: false, erro: "Selecione ao menos um grupo muscular." };
-  const exercicios = sanitizarExercicios(exs);
-  if (!exercicios.length) return { ok: false, erro: "Informe ao menos um exercício com nome." };
-  const m: ModeloTreino = { id: uuid(), nome: nome.trim(), grupos_musculares: grupos, exercicios, criado_em: agoraIso() };
-  gravar({ ...estado, modelos_treino: [m, ...estado.modelos_treino] });
-  return { ok: true };
-}
-
-export async function excluirModelo(id: string): Promise<Resultado> {
-  carregar();
-  gravar({ ...estado, modelos_treino: estado.modelos_treino.filter((m) => m.id !== id) });
-  return { ok: true };
-}
-
-export async function atualizarDiaCiclo(dia: DiaCiclo): Promise<Resultado> {
-  carregar();
-  if (dia.dia_semana < 0 || dia.dia_semana > 6) return { ok: false, erro: "Dia da semana inválido." };
-  gravar({
-    ...estado,
-    ciclo_semanal_dias: estado.ciclo_semanal_dias.map((d) => (d.dia_semana === dia.dia_semana ? dia : d)),
   });
-  return { ok: true };
 }
 
-/** Núcleo puro do ciclo, exportado para testes. */
-export function calcularCiclo(
-  dataInicio: string,
-  semanas: number,
-  ciclo: DiaCiclo[],
-  registros: RegistroTreino[],
-  modelos: ModeloTreino[],
-): ResultadoCiclo & { novos: RegistroTreino[] } {
-  const falha = (erro: string) => ({ ok: false, criados: 0, jaExistentes: 0, semModelo: 0, erro, novos: [] });
-  if (!validarDataIso(dataInicio)) return falha("Data de início inválida.");
-  if (!Number.isInteger(semanas) || semanas < 1 || semanas > 26)
-    return falha("O número de semanas deve estar entre 1 e 26.");
-  if (!ciclo.some((d) => d.tipo === "treino"))
-    return falha("O ciclo deve conter ao menos um dia configurado como treino.");
-  const ocupadas = new Set(registros.map((r) => r.data));
-  const novos: RegistroTreino[] = [];
-  let jaExistentes = 0;
-  let semModelo = 0;
-  for (let i = 0; i < semanas * 7; i++) {
-    const data = adicionarDias(dataInicio, i);
-    const dia = ciclo.find((d) => d.dia_semana === obterDiaSemanaIndice(data));
-    if (!dia || dia.tipo === "descanso") continue;
-    if (ocupadas.has(data)) {
-      jaExistentes++;
-      continue;
-    }
-    let exercicios: ItemExercicio[] = [];
-    if (dia.foco === "personalizado") {
-      exercicios = resolverModeloPersonalizado(modelos, dia.grupos_musculares)?.exercicios ?? [];
-    } else if (dia.grupos_musculares.length) {
-      exercicios = sugerirExercicios(dia.grupos_musculares, dia.foco);
-    }
-    if (!exercicios.length) {
-      semModelo++;
-      continue;
-    }
-    const t = new Date().toISOString();
-    novos.push({
-      id: crypto.randomUUID(),
-      data,
-      grupos_musculares: dia.grupos_musculares,
-      foco: dia.foco,
+export function excluirRegistro(data: string): Promise<Resultado> {
+  return executar(() => {
+    gravar({ ...estado, registros_treino: estado.registros_treino.filter((r) => r.data !== data) });
+    return { ok: true };
+  });
+}
+
+export function limparRegistros(): Promise<Resultado> {
+  return executar(() => {
+    gravar({ ...estado, registros_treino: [] });
+    return { ok: true };
+  });
+}
+
+export function salvarModelo(
+  nome: string,
+  grupos: GrupoMuscular[],
+  exs: ItemExercicio[],
+): Promise<Resultado> {
+  return executar(() => {
+    if (!nome.trim()) return { ok: false, erro: "Informe o nome do modelo." };
+    if (!grupos.length) return { ok: false, erro: "Selecione ao menos um grupo muscular." };
+    const exercicios = sanitizarExercicios(exs);
+    if (!exercicios.length) return { ok: false, erro: "Informe ao menos um exercício com nome." };
+    const modelo: ModeloTreino = {
+      id: uuid(),
+      nome: nome.trim(),
+      grupos_musculares: grupos,
       exercicios,
-      observacoes: OBSERVACAO_CICLO,
-      criado_em: t,
-      atualizado_em: t,
+      criado_em: agoraIso(),
+    };
+    gravar({ ...estado, modelos_treino: [modelo, ...estado.modelos_treino] });
+    return { ok: true };
+  });
+}
+
+export function excluirModelo(id: string): Promise<Resultado> {
+  return executar(() => {
+    gravar({ ...estado, modelos_treino: estado.modelos_treino.filter((m) => m.id !== id) });
+    return { ok: true };
+  });
+}
+
+export function atualizarDiaCiclo(dia: DiaCiclo): Promise<Resultado> {
+  return executar(() => {
+    if (dia.dia_semana < 0 || dia.dia_semana > 6)
+      return { ok: false, erro: "Dia da semana inválido." };
+    gravar({
+      ...estado,
+      ciclo_semanal_dias: estado.ciclo_semanal_dias.map((d) =>
+        d.dia_semana === dia.dia_semana ? dia : d,
+      ),
     });
-  }
-  return { ok: true, criados: novos.length, jaExistentes, semModelo, novos };
+    return { ok: true };
+  });
 }
 
 export async function aplicarCiclo(dataInicio: string, semanas: number): Promise<ResultadoCiclo> {
-  carregar();
-  const { novos, ...res } = calcularCiclo(
-    dataInicio,
-    semanas,
-    estado.ciclo_semanal_dias,
-    estado.registros_treino,
-    estado.modelos_treino,
-  );
-  if (res.ok && novos.length) gravar({ ...estado, registros_treino: [...estado.registros_treino, ...novos] });
-  return res;
+  try {
+    carregar();
+    const { novos, ...resultado } = calcularCiclo(
+      dataInicio,
+      semanas,
+      estado.ciclo_semanal_dias,
+      new Set(estado.registros_treino.map((r) => r.data)),
+      estado.modelos_treino,
+    );
+    if (resultado.ok && novos.length) {
+      const t = agoraIso();
+      const criados: RegistroTreino[] = novos.map((n) => ({
+        ...n,
+        id: uuid(),
+        criado_em: t,
+        atualizado_em: t,
+      }));
+      gravar({ ...estado, registros_treino: [...estado.registros_treino, ...criados] });
+    }
+    return resultado;
+  } catch (erro) {
+    console.error("[colafit] falha ao aplicar o ciclo semanal", erro);
+    return { ok: false, criados: 0, jaExistentes: 0, semModelo: 0, erro: ERRO_BANCO };
+  }
 }
