@@ -9,7 +9,13 @@ import {
   type FocoTreino,
   type ModeloTreino,
 } from "@/lib/dominio/constantes";
-import { formatarDataPtBr, obterDiaSemanaIndice, validarDataIso } from "@/lib/dominio/datas";
+import {
+  adicionarDias,
+  formatarDataPtBr,
+  obterDataHojeLocal,
+  obterDiaSemanaIndice,
+  validarDataIso,
+} from "@/lib/dominio/datas";
 import { estimarDuracaoMinutos, formatarDuracao } from "@/lib/dominio/duracao";
 import { resolverModeloPersonalizado, sugerirExercicios } from "@/lib/dominio/sugestoes";
 import { gruposDoFormulario, type EstadoFormulario } from "@/lib/formulario";
@@ -146,22 +152,36 @@ export function FormularioTreino({
         </div>
       )}
 
-      <h2 className="text-2xl font-bold">Treino</h2>
-
       <div>
         <label className="rotulo" htmlFor="data">
           Data
           {validarDataIso(valor.data) &&
             ` · ${DIAS_SEMANA_ROTULOS[obterDiaSemanaIndice(valor.data)]}`}
         </label>
-        <input
-          id="data"
-          type="date"
-          required
-          className="campo font-mono"
-          value={valor.data}
-          onChange={(e) => onChange({ data: e.target.value })}
-        />
+        <div className="flex gap-2">
+          <input
+            id="data"
+            type="date"
+            required
+            className="campo flex-1 font-mono"
+            value={valor.data}
+            onChange={(e) => onChange({ data: e.target.value })}
+          />
+          <button
+            type="button"
+            className="btn btn-secundario"
+            onClick={() => onChange({ data: obterDataHojeLocal() })}
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            className="btn btn-secundario"
+            onClick={() => onChange({ data: adicionarDias(obterDataHojeLocal(), -1) })}
+          >
+            Ontem
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
@@ -227,15 +247,6 @@ export function FormularioTreino({
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-lg bg-secondary px-3 py-2">
-        <span className="text-xs uppercase tracking-wider text-muted-foreground">
-          Duração estimada
-        </span>
-        <span className="font-mono text-lg text-primary" aria-live="polite">
-          {formatarDuracao(duracao)}
-        </span>
-      </div>
-
       {nomeModelo !== null && (
         <div className="space-y-2 rounded-lg border border-dashed p-3">
           <label className="rotulo" htmlFor="nome-modelo">
@@ -275,21 +286,33 @@ export function FormularioTreino({
         </div>
       )}
 
-      <Mensagem msg={mensagem} onFechar={() => onMensagem(null)} />
-
-      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-        <button
-          type="button"
-          className="btn btn-secundario"
-          onClick={abrirSalvarModelo}
-          disabled={isPending}
-        >
-          <BookmarkPlus className="size-4" /> Salvar como modelo
-        </button>
-        <button type="submit" className="btn btn-primario" disabled={isPending}>
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}{" "}
-          Salvar registro
-        </button>
+      {/* Barra de ação fixa acima da navegação: salvar e a duração ficam sempre à mão, mesmo com muitos exercícios. */}
+      <div className="sticky bottom-[calc(var(--altura-nav)+env(safe-area-inset-bottom)+0.5rem)] z-20 -mx-1 -mb-1 space-y-2 rounded-xl border bg-popover/95 p-2 shadow-lg backdrop-blur">
+        <Mensagem msg={mensagem} onFechar={() => onMensagem(null)} />
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+            Duração estimada
+          </span>
+          <span className="font-mono text-base text-primary" aria-live="polite">
+            {formatarDuracao(duracao)}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="btn btn-secundario size-11 shrink-0 p-0"
+            aria-label="Salvar como modelo"
+            title="Salvar como modelo"
+            onClick={abrirSalvarModelo}
+            disabled={isPending}
+          >
+            <BookmarkPlus className="size-5" />
+          </button>
+          <button type="submit" className="btn btn-primario flex-1" disabled={isPending}>
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}{" "}
+            Salvar registro
+          </button>
+        </div>
       </div>
     </form>
   );

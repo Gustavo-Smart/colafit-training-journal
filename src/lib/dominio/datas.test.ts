@@ -4,6 +4,7 @@ import {
   diasNoMes,
   formatarDataExtenso,
   formatarDataPtBr,
+  inicioDaSemana,
   obterDataHojeLocal,
   obterDiaSemanaIndice,
   validarDataIso,
@@ -40,6 +41,13 @@ describe("datas locais (RN-13)", () => {
     expect(adicionarDias("2026-12-31", 1)).toBe("2027-01-01");
     expect(adicionarDias("2027-01-01", -1)).toBe("2026-12-31");
     expect(adicionarDias("2026-11-02", 7 * 26)).toBe("2027-05-03");
+  });
+
+  it("acha o domingo que abre a semana, inclusive na virada de mês/ano", () => {
+    expect(inicioDaSemana("2026-10-22")).toBe("2026-10-18");
+    expect(inicioDaSemana("2026-10-18")).toBe("2026-10-18");
+    expect(inicioDaSemana("2026-11-01")).toBe("2026-11-01");
+    expect(inicioDaSemana("2027-01-01")).toBe("2026-12-27");
   });
 
   it("não sofre deslocamento de fuso (usa componentes locais)", () => {

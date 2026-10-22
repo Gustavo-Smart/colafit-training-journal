@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import { ROTULOS_FOCO, type RegistroTreino } from "@/lib/dominio/constantes";
+import { toast } from "sonner";
+import { formatarDataPtBr } from "@/lib/dominio/datas";
 import { estimarDuracaoMinutos, formatarDuracao } from "@/lib/dominio/duracao";
-import { excluirRegistro } from "@/lib/acoes";
+import { excluirRegistro, restaurarRegistro } from "@/lib/acoes";
 import { BadgeGrupo } from "./ui-colafit";
 
 export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
@@ -20,7 +22,28 @@ export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
   );
 }
 
-export function AcoesTreino({ data }: { data: string }) {
+/** Exclui sem diálogo bloqueante: o toast oferece "Desfazer" por alguns segundos. */
+async function excluirComDesfazer(registro: RegistroTreino) {
+  const r = await excluirRegistro(registro.data);
+  if (!r.ok) {
+    toast.error(r.erro ?? "Não foi possível excluir o treino.");
+    return;
+  }
+  toast(`Treino de ${formatarDataPtBr(registro.data)} excluído`, {
+    duration: 6000,
+    action: {
+      label: "Desfazer",
+      onClick: () => {
+        void restaurarRegistro(registro).then((res) => {
+          if (!res.ok) toast.error(res.erro ?? "Não foi possível desfazer.");
+        });
+      },
+    },
+  });
+}
+
+export function AcoesTreino({ registro }: { registro: RegistroTreino }) {
+  const data = registro.data;
   return (
     <div className="flex gap-2">
       <Link to="/planejar" search={{ data }} className="btn btn-sm btn-secundario">
@@ -33,10 +56,7 @@ export function AcoesTreino({ data }: { data: string }) {
         type="button"
         className="btn btn-sm btn-fantasma ml-auto hover:text-destructive"
         aria-label="Excluir treino"
-        onClick={() => {
-          if (window.confirm("Excluir este treino? Esta ação não pode ser desfeita."))
-            void excluirRegistro(data);
-        }}
+        onClick={() => void excluirComDesfazer(registro)}
       >
         <Trash2 className="size-4" />
       </button>

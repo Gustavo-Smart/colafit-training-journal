@@ -46,7 +46,7 @@ export function NavegacaoInferior() {
             key={to}
             to={to}
             activeOptions={{ exact: true, includeSearch: false }}
-            className="flex flex-col items-center gap-1 py-3 text-xs text-muted-foreground transition data-[status=active]:font-semibold data-[status=active]:text-primary"
+            className="relative flex h-[var(--altura-nav)] flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground transition before:absolute before:inset-x-8 before:top-0 before:h-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition active:bg-secondary/60 data-[status=active]:font-semibold data-[status=active]:text-primary data-[status=active]:before:opacity-100"
           >
             <Icone className="size-5" />
             {rotulo}
@@ -57,11 +57,14 @@ export function NavegacaoInferior() {
   );
 }
 
+/** Cabeçalho enxuto: título e marca na mesma linha para sobrar tela ao conteúdo. */
 export function Cabecalho({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
   return (
-    <header className="topo-gradiente px-4 pb-4 pt-[max(2rem,calc(env(safe-area-inset-top)+0.75rem))]">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">ColaFit</p>
-      <h1 className="text-4xl font-extrabold leading-none">{titulo}</h1>
+    <header className="topo-gradiente px-4 pb-3 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-extrabold leading-none">{titulo}</h1>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">ColaFit</p>
+      </div>
       {subtitulo && <p className="mt-1 text-sm text-muted-foreground">{subtitulo}</p>}
     </header>
   );

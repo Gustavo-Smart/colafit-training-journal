@@ -44,8 +44,8 @@ function Inicio() {
 
   return (
     <>
-      <Cabecalho titulo="Diário de Treino" subtitulo="Sua consistência, dia após dia." />
-      <div className="space-y-4 px-4 pb-20">
+      <Cabecalho titulo="Diário de Treino" />
+      <div className="space-y-3 px-4 pb-20">
         {hoje ? (
           <>
             <CalendarioMensal
@@ -57,7 +57,10 @@ function Inicio() {
             <PainelDia data={selecionado} registro={registro} />
           </>
         ) : (
-          <div className="cartao h-96 animate-pulse" aria-hidden />
+          <>
+            <div className="cartao h-40 animate-pulse" aria-hidden />
+            <div className="cartao h-32 animate-pulse" aria-hidden />
+          </>
         )}
       </div>
       <MenuNovoTreino data={selecionado || undefined} />

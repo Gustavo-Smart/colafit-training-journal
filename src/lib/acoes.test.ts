@@ -6,6 +6,7 @@ import {
   excluirRegistro,
   limparRegistros,
   redefinirDadosLocais,
+  restaurarRegistro,
   salvarModelo,
   salvarRegistro,
   type EntradaRegistro,
@@ -107,6 +108,20 @@ describe("excluir e limpar", () => {
     expect(lerArmazenado().registros_treino.map((x) => x.data)).toEqual(["2026-10-16"]);
     await limparRegistros();
     expect(lerArmazenado().registros_treino).toEqual([]);
+  });
+
+  it("desfaz a exclusão devolvendo o registro intacto, sem sobrescrever uma data reutilizada", async () => {
+    await salvarRegistro(entrada("2026-10-15"));
+    const original = lerArmazenado().registros_treino[0]!;
+    await excluirRegistro("2026-10-15");
+
+    expect(await restaurarRegistro(original)).toEqual({ ok: true });
+    expect(lerArmazenado().registros_treino).toEqual([original]);
+
+    // Data já ocupada (ex.: o usuário criou outro treino antes de desfazer): não sobrescreve.
+    const r = await restaurarRegistro({ ...original, id: "outro" });
+    expect(r.ok).toBe(false);
+    expect(lerArmazenado().registros_treino).toEqual([original]);
   });
 });
 

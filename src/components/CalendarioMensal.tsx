@@ -1,68 +1,154 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { GRUPOS_MUSCULARES, type RegistroTreino } from "@/lib/dominio/constantes";
-import { diasNoMes, formatarDataPtBr, montarData, NOMES_MESES } from "@/lib/dominio/datas";
+import {
+  adicionarDias,
+  diasNoMes,
+  formatarDataPtBr,
+  inicioDaSemana,
+  montarData,
+  NOMES_MESES,
+} from "@/lib/dominio/datas";
 import { corGrupo } from "./ui-colafit";
 
 interface Props {
   registros: RegistroTreino[];
-  /** Data de hoje (YYYY-MM-DD); define o mês inicial e o destaque do dia atual. */
+  /** Data de hoje (YYYY-MM-DD); define a semana inicial e o destaque do dia atual. */
   hoje: string;
   selecionado: string;
   onSelecionar: (data: string) => void;
 }
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
+const MAX_PONTOS = 3;
 
 const paraAnoMes = (data: string) => {
   const [ano = 2026, mes = 1] = data.split("-").map(Number);
   return { ano, mes };
 };
 
+const plural = (n: number, singular: string, pluralForma: string) =>
+  `${n} ${n === 1 ? singular : pluralForma}`;
+
+/**
+ * Calendário em dois estados: faixa da semana (padrão, ocupa uma linha) e mês completo.
+ * O treino do dia é o conteúdo principal da tela inicial, então o calendário começa recolhido.
+ */
 export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }: Props) {
-  const [visivel, setVisivel] = useState(() => paraAnoMes(selecionado || hoje));
+  const [expandido, setExpandido] = useState(false);
+  // Qualquer data dentro da semana/mês exibido; as setas movem esta âncora.
+  const [ancora, setAncora] = useState(selecionado || hoje);
   const porData = useMemo(() => new Map(registros.map((r) => [r.data, r])), [registros]);
 
-  const primeiroDiaSemana = new Date(visivel.ano, visivel.mes - 1, 1).getDay();
-  const total = diasNoMes(visivel.ano, visivel.mes);
-  const celulas = [
+  const { ano, mes } = paraAnoMes(ancora);
+  const inicioSemana = inicioDaSemana(ancora);
+  const diasDaSemana = Array.from({ length: 7 }, (_, i) => adicionarDias(inicioSemana, i));
+  // Semana que cruza dois meses: o título segue o dia do meio (quinta).
+  const tituloData = expandido ? ancora : diasDaSemana[4]!;
+  const titulo = paraAnoMes(tituloData);
+
+  const primeiroDiaSemana = new Date(ano, mes - 1, 1).getDay();
+  const totalDiasMes = diasNoMes(ano, mes);
+  const celulasMes = [
     ...Array<null>(primeiroDiaSemana).fill(null),
-    ...Array.from({ length: total }, (_, i) => i + 1),
+    ...Array.from({ length: totalDiasMes }, (_, i) => montarData(ano, mes, i + 1)),
   ];
 
   const mover = (delta: number) =>
-    setVisivel(({ ano, mes }) => {
-      const n = mes + delta;
-      if (n < 1) return { ano: ano - 1, mes: 12 };
-      if (n > 12) return { ano: ano + 1, mes: 1 };
-      return { ano, mes: n };
+    setAncora((atual) => {
+      if (!expandido) return adicionarDias(atual, delta * 7);
+      const { ano: a, mes: m } = paraAnoMes(atual);
+      const alvo = new Date(a, m - 1 + delta, 1);
+      return montarData(alvo.getFullYear(), alvo.getMonth() + 1, 1);
     });
 
   const irParaHoje = () => {
-    setVisivel(paraAnoMes(hoje));
+    setAncora(hoje);
     onSelecionar(hoje);
   };
 
+  const alternar = () => {
+    // Ao recolher, volta para a semana do dia selecionado (ou de hoje) para não "perder" o foco.
+    if (expandido) setAncora(selecionado || hoje);
+    setExpandido((e) => !e);
+  };
+
+  const treinosNoPeriodo = expandido
+    ? celulasMes.filter((d) => d && porData.has(d)).length
+    : diasDaSemana.filter((d) => porData.has(d)).length;
+  const resumo = expandido
+    ? plural(treinosNoPeriodo, "treino no mês", "treinos no mês")
+    : plural(treinosNoPeriodo, "treino na semana", "treinos na semana");
+
+  const gruposDoMes = GRUPOS_MUSCULARES.filter((g) =>
+    celulasMes.some((d) => d && porData.get(d)?.grupos_musculares.includes(g)),
+  );
+
+  const renderDia = (data: string, rotuloSemana?: string) => {
+    const registro = porData.get(data);
+    const ativo = data === selecionado;
+    const eHoje = data === hoje;
+    const destaque = ativo
+      ? "bg-primary text-primary-foreground"
+      : eHoje
+        ? "bg-secondary text-primary ring-1 ring-primary/50"
+        : "hover:bg-secondary";
+    const grupos = registro?.grupos_musculares.slice(0, MAX_PONTOS) ?? [];
+    return (
+      <button
+        key={data}
+        type="button"
+        onClick={() => onSelecionar(data)}
+        aria-pressed={ativo}
+        aria-label={`${formatarDataPtBr(data)}${registro ? `, treino de ${registro.grupos_musculares.join(" e ")}` : ""}`}
+        className={`flex flex-col items-center justify-center gap-0.5 rounded-lg font-mono text-sm transition active:scale-95 ${
+          rotuloSemana ? "h-16" : "h-11"
+        } ${destaque}`}
+      >
+        {rotuloSemana && (
+          <span aria-hidden className="text-xs opacity-70">
+            {rotuloSemana}
+          </span>
+        )}
+        <span>{Number(data.slice(8))}</span>
+        <span className="flex h-1.5 gap-0.5">
+          {grupos.map((g) => (
+            <span
+              key={g}
+              data-grupo={g}
+              className="size-1.5 rounded-full"
+              // Sobre o dia selecionado (fundo laranja) o ponto ganha um anel para não sumir.
+              style={{ background: corGrupo(g), boxShadow: ativo ? "0 0 0 1px #0006" : undefined }}
+            />
+          ))}
+        </span>
+      </button>
+    );
+  };
+
   return (
-    <section className="cartao p-3 min-[360px]:p-4" aria-label="Calendário mensal de treinos">
-      <div className="mb-3 flex items-center gap-1 min-[360px]:gap-2">
+    <section className="cartao p-3" aria-label="Calendário de treinos">
+      <div className="mb-2 flex items-center gap-1">
         <button
           type="button"
           className="btn btn-sm btn-fantasma"
           onClick={() => mover(-1)}
-          aria-label="Mês anterior"
+          aria-label={expandido ? "Mês anterior" : "Semana anterior"}
         >
           <ChevronLeft className="size-4" />
         </button>
-        <h2 className="min-w-0 flex-1 text-center text-2xl font-bold" aria-live="polite">
-          {NOMES_MESES[visivel.mes - 1]}{" "}
-          <span className="font-mono text-base text-muted-foreground">{visivel.ano}</span>
-        </h2>
+        <div className="min-w-0 flex-1 text-center">
+          <h2 className="text-xl font-bold leading-tight" aria-live="polite">
+            {NOMES_MESES[titulo.mes - 1]}{" "}
+            <span className="font-mono text-sm text-muted-foreground">{titulo.ano}</span>
+          </h2>
+          <p className="text-xs text-muted-foreground">{resumo}</p>
+        </div>
         <button
           type="button"
           className="btn btn-sm btn-fantasma"
           onClick={() => mover(1)}
-          aria-label="Próximo mês"
+          aria-label={expandido ? "Próximo mês" : "Próxima semana"}
         >
           <ChevronRight className="size-4" />
         </button>
@@ -71,56 +157,44 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {SEMANA.map((d, i) => (
-          <span key={i} aria-hidden className="py-1 font-mono text-[10px] text-muted-foreground">
-            {d}
-          </span>
-        ))}
-        {celulas.map((dia, i) => {
-          if (!dia) return <span key={`vazio-${i}`} />;
-          const data = montarData(visivel.ano, visivel.mes, dia);
-          const registro = porData.get(data);
-          const ativo = data === selecionado;
-          const eHoje = data === hoje;
-          const destaque = ativo
-            ? "bg-primary text-primary-foreground"
-            : eHoje
-              ? "bg-secondary text-primary ring-1 ring-primary/50"
-              : "hover:bg-secondary";
-          return (
-            <button
-              key={data}
-              type="button"
-              onClick={() => onSelecionar(data)}
-              aria-pressed={ativo}
-              aria-label={`${formatarDataPtBr(data)}${registro ? `, treino de ${registro.grupos_musculares.join(" e ")}` : ""}`}
-              className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-lg font-mono text-sm transition ${destaque}`}
-            >
-              {dia}
-              <span
-                data-grupo={registro?.grupos_musculares[0]}
-                className="size-1.5 rounded-full"
-                style={{
-                  background: registro ? corGrupo(registro.grupos_musculares[0]!) : "transparent",
-                }}
-              />
-            </button>
-          );
-        })}
-      </div>
+      {expandido ? (
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {SEMANA.map((d, i) => (
+            <span key={i} aria-hidden className="py-1 font-mono text-xs text-muted-foreground">
+              {d}
+            </span>
+          ))}
+          {celulasMes.map((data, i) => (data ? renderDia(data) : <span key={`vazio-${i}`} />))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {diasDaSemana.map((data, i) => renderDia(data, SEMANA[i]))}
+        </div>
+      )}
 
-      <ul
-        className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5 border-t pt-3"
-        aria-label="Legenda de cores"
+      {expandido && gruposDoMes.length > 0 && (
+        <ul
+          className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 border-t pt-3"
+          aria-label="Legenda de cores"
+        >
+          {gruposDoMes.map((g) => (
+            <li key={g} className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full" style={{ background: corGrupo(g) }} />
+              {g}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button
+        type="button"
+        className="-mb-2 mt-1 flex h-8 w-full items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/60"
+        onClick={alternar}
+        aria-expanded={expandido}
+        aria-label={expandido ? "Recolher para a semana" : "Ver o mês completo"}
       >
-        {GRUPOS_MUSCULARES.map((g) => (
-          <li key={g} className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <span className="size-2 rounded-full" style={{ background: corGrupo(g) }} />
-            {g}
-          </li>
-        ))}
-      </ul>
+        <ChevronDown className={`size-5 transition ${expandido ? "rotate-180" : ""}`} />
+      </button>
     </section>
   );
 }

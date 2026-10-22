@@ -35,6 +35,11 @@ export function adicionarDias(s: string, dias: number): string {
   return montarData(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 }
 
+/** Domingo da semana que contém a data (a grade do calendário começa no domingo). */
+export function inicioDaSemana(s: string): string {
+  return adicionarDias(s, -obterDiaSemanaIndice(s));
+}
+
 export const NOMES_MESES = [
   "Janeiro",
   "Fevereiro",

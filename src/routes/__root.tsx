@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { NavegacaoInferior } from "../components/ui-colafit";
+import { Toaster } from "../components/ui/sonner";
 
 const FONTES =
   "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap";
@@ -135,11 +136,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Shell mobile-first: coluna centralizada com folga para a navegação inferior fixa. */}
-      <div className="mx-auto min-h-dvh max-w-md pb-[calc(6rem+env(safe-area-inset-bottom))] sm:border-x">
+      <div className="mx-auto min-h-dvh max-w-md pb-[calc(var(--altura-nav)+1rem+env(safe-area-inset-bottom))] sm:border-x">
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </div>
       <NavegacaoInferior />
+      <Toaster theme="dark" position="top-center" offset="max(0.75rem, env(safe-area-inset-top))" />
     </QueryClientProvider>
   );
 }

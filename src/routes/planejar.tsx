@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { obterDataHojeLocal, validarDataIso } from "@/lib/dominio/datas";
 import {
   aplicarModelo,
@@ -13,11 +13,20 @@ import { FormularioTreino } from "@/components/FormularioTreino";
 import { SecaoModelos } from "@/components/SecaoModelos";
 import { SecaoCicloSemanal } from "@/components/SecaoCicloSemanal";
 import type { Msg } from "@/components/Mensagem";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type Aba = "treino" | "modelos" | "ciclo";
+
+const ABAS: { valor: Aba; rotulo: string }[] = [
+  { valor: "treino", rotulo: "Treino" },
+  { valor: "modelos", rotulo: "Modelos" },
+  { valor: "ciclo", rotulo: "Ciclo" },
+];
 
 interface Busca {
   data?: string;
   copiar?: 1;
-  modo?: "treino" | "ciclo";
+  modo?: Aba;
 }
 
 export const Route = createFileRoute("/planejar")({
@@ -28,7 +37,7 @@ export const Route = createFileRoute("/planejar")({
       m = s["modo"];
     if (typeof d === "string" && validarDataIso(d)) b.data = d;
     if (c === 1 || c === "1") b.copiar = 1;
-    if (m === "treino" || m === "ciclo") b.modo = m;
+    if (m === "treino" || m === "modelos" || m === "ciclo") b.modo = m;
     return b;
   },
   head: () => ({
@@ -55,9 +64,6 @@ function Planejar() {
   const [form, setForm] = useState<EstadoFormulario>(() => formularioVazio(""));
   const [editando, setEditando] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  const formRef = useRef<HTMLDivElement>(null);
-  const modelosRef = useRef<HTMLDivElement>(null);
-  const cicloRef = useRef<HTMLDivElement>(null);
 
   // Carrega o formulário a partir da URL (?data, ?copiar) assim que os dados locais estiverem prontos.
   // Os registros ficam fora das dependências de propósito: salvar não deve reabrir o formulário.
@@ -84,62 +90,75 @@ function Planejar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dados.pronto, busca.data, busca.copiar]);
 
-  // Atalhos do botão (+): rola até a seção pedida. Espera os dados carregarem e o layout assentar,
-  // senão a restauração de scroll do roteador devolve a página ao topo.
+  // A aba ativa vive na URL (?modo=): o botão (+) e os links de edição abrem direto na aba certa.
+  const aba: Aba = busca.modo ?? "treino";
+  const irParaAba = (modo: Aba) =>
+    void navigate({ to: "/planejar", search: { ...busca, modo }, replace: true });
+
+  // Trocar de aba não preserva a posição de rolagem: cada aba começa do topo.
   useEffect(() => {
-    if (!dados.pronto || !busca.modo) return;
-    const alvo = busca.modo === "ciclo" ? cicloRef : formRef;
-    const t = window.setTimeout(() => alvo.current?.scrollIntoView({ behavior: "smooth" }), 120);
-    return () => window.clearTimeout(t);
-  }, [busca.modo, dados.pronto]);
+    window.scrollTo({ top: 0 });
+  }, [aba]);
 
   const mudar = (parcial: Partial<EstadoFormulario>) => setForm((f) => ({ ...f, ...parcial }));
 
   return (
     <>
-      <Cabecalho titulo="Planejar" subtitulo="Treino avulso, modelos e ciclo semanal." />
-      <div className="space-y-6 px-4">
-        <div ref={formRef} className="scroll-mt-4">
-          <FormularioTreino
-            valor={form}
-            onChange={mudar}
-            editando={editando}
-            modelos={dados.modelos_treino}
-            mensagem={msg}
-            onMensagem={setMsg}
-            onSalvo={() => {
-              setForm(formularioVazio(obterDataHojeLocal()));
-              setEditando(null);
-              if (busca.data || busca.copiar)
+      <Cabecalho titulo="Planejar" />
+      <Tabs value={aba} onValueChange={(v) => irParaAba(v as Aba)}>
+        <div className="sticky top-0 z-30 bg-background/90 px-4 pb-2 pt-1 backdrop-blur">
+          <TabsList className="grid h-11 w-full grid-cols-3">
+            {ABAS.map(({ valor, rotulo }) => (
+              <TabsTrigger key={valor} value={valor} className="h-9">
+                {rotulo}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        <div className="px-4">
+          <TabsContent value="treino" className="mt-2">
+            <FormularioTreino
+              valor={form}
+              onChange={mudar}
+              editando={editando}
+              modelos={dados.modelos_treino}
+              mensagem={msg}
+              onMensagem={setMsg}
+              onSalvo={() => {
+                setForm(formularioVazio(obterDataHojeLocal()));
+                setEditando(null);
+                if (busca.data || busca.copiar)
+                  void navigate({ to: "/planejar", search: {}, replace: true });
+              }}
+              onCancelarEdicao={() => {
+                setMsg(null);
+                setForm(formularioVazio(obterDataHojeLocal()));
+                setEditando(null);
                 void navigate({ to: "/planejar", search: {}, replace: true });
-            }}
-            onCancelarEdicao={() => {
-              setMsg(null);
-              setForm(formularioVazio(obterDataHojeLocal()));
-              setEditando(null);
-              void navigate({ to: "/planejar", search: {}, replace: true });
-            }}
-            onIrParaModelos={() => modelosRef.current?.scrollIntoView({ behavior: "smooth" })}
-          />
-        </div>
+              }}
+              onIrParaModelos={() => irParaAba("modelos")}
+            />
+          </TabsContent>
 
-        <div ref={modelosRef} className="scroll-mt-4">
-          <SecaoModelos
-            onUsar={(modelo) => {
-              setForm((f) => aplicarModelo(f, modelo));
-              setMsg({
-                tipo: "ok",
-                texto: `Modelo “${modelo.nome}” aplicado — edite se quiser e clique em Salvar registro.`,
-              });
-              formRef.current?.scrollIntoView({ behavior: "smooth" });
-            }}
-          />
-        </div>
+          <TabsContent value="modelos" className="mt-2">
+            <SecaoModelos
+              onUsar={(modelo) => {
+                setForm((f) => aplicarModelo(f, modelo));
+                setMsg({
+                  tipo: "ok",
+                  texto: `Modelo “${modelo.nome}” aplicado — edite se quiser e clique em Salvar registro.`,
+                });
+                irParaAba("treino");
+              }}
+            />
+          </TabsContent>
 
-        <div ref={cicloRef} className="scroll-mt-4">
-          <SecaoCicloSemanal />
+          <TabsContent value="ciclo" className="mt-2">
+            <SecaoCicloSemanal />
+          </TabsContent>
         </div>
-      </div>
+      </Tabs>
     </>
   );
 }

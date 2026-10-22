@@ -40,7 +40,7 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
             <div>
               <span
                 aria-hidden
-                className="mb-1 block text-[10px] uppercase tracking-wider text-muted-foreground"
+                className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground"
               >
                 Séries
               </span>
@@ -56,7 +56,7 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
             <div>
               <span
                 aria-hidden
-                className="mb-1 block text-[10px] uppercase tracking-wider text-muted-foreground"
+                className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground"
               >
                 Repetições
               </span>

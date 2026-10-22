@@ -28,21 +28,19 @@ export function PainelDia({
           {registro.observacoes && (
             <p className="text-sm italic text-muted-foreground">{registro.observacoes}</p>
           )}
-          <AcoesTreino data={registro.data} />
+          <AcoesTreino registro={registro} />
         </>
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground">
-            Nenhum treino registrado em {formatarDataPtBr(data)}.
-          </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Nenhum treino registrado.</p>
           <Link
             to="/planejar"
             search={{ modo: "treino", data }}
-            className="btn btn-primario w-full"
+            className="btn btn-sm btn-primario shrink-0"
           >
-            <Plus className="size-4" /> Registrar treino nesse dia
+            <Plus className="size-4" /> Registrar treino
           </Link>
-        </>
+        </div>
       )}
     </section>
   );

@@ -170,6 +170,16 @@ export function excluirRegistro(data: string): Promise<Resultado> {
   });
 }
 
+/** Desfaz uma exclusão: devolve o registro intacto (mesmo id e carimbos), sem sobrescrever a data se já foi reutilizada. */
+export function restaurarRegistro(registro: RegistroTreino): Promise<Resultado> {
+  return executar(() => {
+    if (estado.registros_treino.some((r) => r.data === registro.data))
+      return { ok: false, erro: "Já existe um treino nessa data." };
+    gravar({ ...estado, registros_treino: [...estado.registros_treino, registro] });
+    return { ok: true };
+  });
+}
+
 export function limparRegistros(): Promise<Resultado> {
   return executar(() => {
     gravar({ ...estado, registros_treino: [] });

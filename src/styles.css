@@ -69,6 +69,9 @@
   --grupo-cardio: #ef4444;
   --grupo-corpo-inteiro: #6366f1;
 
+  /* Altura da navegação inferior: usada pela nav, pelo FAB e pelo respiro do shell. */
+  --altura-nav: 3.5rem;
+
   --sombra-fab: 0 12px 30px -8px color-mix(in oklab, var(--primary) 60%, transparent);
   --gradiente-topo: radial-gradient(
     120% 60% at 0% 0%,
