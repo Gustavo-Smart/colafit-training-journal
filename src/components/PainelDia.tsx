@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Play, Plus } from "lucide-react";
 import type { RegistroTreino } from "@/lib/dominio/constantes";
 import { formatarDataPtBr, obterDiaSemanaIndice } from "@/lib/dominio/datas";
 import { DIAS_SEMANA_ROTULOS } from "@/lib/dominio/constantes";
@@ -28,6 +28,14 @@ export function PainelDia({
           {registro.observacoes && (
             <p className="text-sm italic text-muted-foreground">{registro.observacoes}</p>
           )}
+          <Link
+            to="/treino"
+            search={{ data }}
+            className="btn btn-primario w-full"
+            aria-label={`Iniciar treino de ${formatarDataPtBr(data)}`}
+          >
+            <Play className="size-5" /> Iniciar treino
+          </Link>
           <AcoesTreino registro={registro} />
         </>
       ) : (
