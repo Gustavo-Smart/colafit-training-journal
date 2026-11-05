@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Bookmark, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   criarLinhaVazia,
@@ -45,7 +45,7 @@ export function SecaoModelos({ onUsar }: Props) {
     <section className="scroll-mt-4 space-y-3" aria-labelledby="titulo-modelos">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="titulo-modelos" className="text-2xl font-bold">
-          Modelos
+          Seus modelos
         </h2>
         <button
           type="button"
@@ -57,8 +57,8 @@ export function SecaoModelos({ onUsar }: Props) {
         </button>
       </div>
       <p className="text-sm text-muted-foreground">
-        Salve combinações de exercícios suas. Elas alimentam o foco “Personalizado”, tanto em “Gerar
-        treino sugerido” quanto no ciclo semanal.
+        Seus treinos favoritos, prontos para repetir. Também alimentam o foco “Personalizado” e o
+        ciclo semanal.
       </p>
 
       {criando && (
@@ -101,21 +101,27 @@ export function SecaoModelos({ onUsar }: Props) {
       <Mensagem msg={msg} onFechar={() => setMsg(null)} />
 
       {!modelos_treino.length && !criando && (
-        <p className="text-sm text-muted-foreground">Nenhum modelo salvo ainda.</p>
+        <div className="cartao space-y-3 py-8 text-center">
+          <Bookmark className="mx-auto size-7 text-primary" aria-hidden />
+          <h3 className="text-2xl font-bold">Seus modelos começam aqui.</h3>
+          <p className="text-sm text-muted-foreground">
+            Nenhum modelo salvo ainda. Crie seu primeiro treino reutilizável.
+          </p>
+        </div>
       )}
 
       {modelos_treino.map((m) => (
         <article
           key={m.id}
-          className="cartao cartao-faixa space-y-2"
+          className="cartao cartao-faixa space-y-4"
           style={
             {
               "--faixa": m.grupos_musculares[0] ? corGrupo(m.grupos_musculares[0]) : undefined,
             } as React.CSSProperties
           }
         >
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-lg font-bold">{m.nome}</h3>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h3 className="break-words font-sans text-base font-semibold">{m.nome}</h3>
             <span className="ml-auto font-mono text-xs text-muted-foreground">
               {m.exercicios.length} exercícios
             </span>
@@ -126,12 +132,12 @@ export function SecaoModelos({ onUsar }: Props) {
             ))}
             <span className="sr-only">{rotuloCombinacao(m.grupos_musculares)}</span>
           </div>
-          <p className="break-words font-mono text-xs leading-relaxed text-muted-foreground">
+          <p className="break-words text-sm leading-relaxed text-muted-foreground">
             {m.exercicios.map((e) => `${e.nome} — ${e.series}x${e.repeticoes}`).join(" · ")}
           </p>
           <div className="flex gap-2">
             <button type="button" className="btn btn-sm btn-secundario" onClick={() => onUsar(m)}>
-              Usar no treino
+              Usar no treino <ArrowUpRight className="size-4" aria-hidden />
             </button>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2, Moon, Repeat2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import {
   DIAS_SEMANA_ROTULOS,
@@ -62,67 +62,86 @@ export function SecaoCicloSemanal() {
   return (
     <section className="space-y-3" aria-labelledby="titulo-ciclo">
       <h2 id="titulo-ciclo" className="text-2xl font-bold">
-        Ciclo semanal
+        Sua semana, no ritmo certo.
       </h2>
       <p className="text-sm text-muted-foreground">
         Defina o padrão fixo da semana e depois gere os treinos repetindo esse padrão. Dias que já
         têm registro nunca são sobrescritos.
       </p>
 
-      <div className="space-y-2">
+      <div>
         {ORDEM_EXIBICAO_SEMANA.map((idx) => {
           const dia = ciclo_semanal_dias.find((d) => d.dia_semana === idx);
           if (!dia) return null;
-          const nome = DIAS_SEMANA_ROTULOS[idx];
+          const nome = DIAS_SEMANA_ROTULOS[idx] ?? "";
           const principal = dia.grupos_musculares[0] ?? "Peito";
           const combinacao = combinacaoDosGrupos(dia.grupos_musculares);
           const treino = dia.tipo === "treino";
           return (
-            <div key={idx} className={`cartao space-y-2 p-3 ${treino ? "" : "opacity-70"}`}>
-              <div className="flex items-center gap-3">
-                <span className="w-24 font-display text-lg font-bold uppercase">{nome}</span>
-                <select
-                  aria-label={`Tipo de ${nome}`}
-                  className="campo h-10 flex-1"
-                  value={dia.tipo}
-                  onChange={(e) => atualizar(dia, { tipo: e.target.value as DiaCiclo["tipo"] })}
-                >
-                  <option value="treino">Treino</option>
-                  <option value="descanso">Descanso</option>
-                </select>
-              </div>
-              {treino && (
-                <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-                  <SeletorCombinacao
-                    id={`ciclo-${idx}`}
-                    compacto
-                    principal={principal}
-                    combinacao={combinacao}
-                    onChange={(p, c) =>
-                      atualizar(dia, { grupos_musculares: gruposDaCombinacao(p, c) })
-                    }
+            <details key={idx} className="ciclo-dia" open={idx === 1 || undefined}>
+              <summary className="flex min-h-11 items-center gap-3">
+                <span className="w-9 shrink-0 font-display text-lg font-bold uppercase">
+                  {nome.slice(0, 3)}
+                </span>
+                <span className={`min-w-0 flex-1 text-sm ${treino ? "" : "text-muted-foreground"}`}>
+                  {treino ? dia.grupos_musculares.join(" + ") : "Descanso"}
+                </span>
+                {treino ? (
+                  <ChevronDown
+                    className="seta-detalhe size-4 shrink-0 text-muted-foreground transition-transform"
+                    aria-hidden
                   />
+                ) : (
+                  <Moon className="size-4 text-muted-foreground" aria-hidden />
+                )}
+              </summary>
+              <div className="space-y-3 pb-2 pt-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-24 text-xs text-muted-foreground">Tipo do dia</span>
                   <select
-                    aria-label={`Foco de ${nome}`}
-                    className="campo h-11 px-2 min-[360px]:col-span-2"
-                    value={dia.foco}
-                    onChange={(e) => atualizar(dia, { foco: e.target.value as FocoTreino })}
+                    aria-label={`Tipo de ${nome}`}
+                    className="campo flex-1"
+                    value={dia.tipo}
+                    onChange={(e) => atualizar(dia, { tipo: e.target.value as DiaCiclo["tipo"] })}
                   >
-                    {FOCOS.map((f) => (
-                      <option key={f} value={f}>
-                        {ROTULOS_FOCO[f]}
-                      </option>
-                    ))}
+                    <option value="treino">Treino</option>
+                    <option value="descanso">Descanso</option>
                   </select>
                 </div>
-              )}
-            </div>
+                {treino && (
+                  <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                    <SeletorCombinacao
+                      id={`ciclo-${idx}`}
+                      compacto
+                      principal={principal}
+                      combinacao={combinacao}
+                      onChange={(p, c) =>
+                        atualizar(dia, { grupos_musculares: gruposDaCombinacao(p, c) })
+                      }
+                    />
+                    <select
+                      aria-label={`Foco de ${nome}`}
+                      className="campo h-11 px-2 min-[360px]:col-span-2"
+                      value={dia.foco}
+                      onChange={(e) => atualizar(dia, { foco: e.target.value as FocoTreino })}
+                    >
+                      {FOCOS.map((f) => (
+                        <option key={f} value={f}>
+                          {ROTULOS_FOCO[f]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            </details>
           );
         })}
       </div>
 
-      <div className="cartao space-y-3">
-        <h3 className="text-lg font-bold">Gerar treinos do padrão semanal</h3>
+      <div className="cartao mt-6 space-y-4">
+        <h3 className="text-2xl font-bold">Aplicar padrão semanal</h3>
+        <p className="text-xs text-muted-foreground">Dias que já têm registro são preservados.</p>
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           <div>
             <label className="rotulo" htmlFor="ciclo-inicio">
@@ -162,7 +181,12 @@ export function SecaoCicloSemanal() {
           disabled={isPending || !temTreino}
           onClick={gerar}
         >
-          {isPending && <Loader2 className="size-4 animate-spin" />} Gerar treinos do padrão semanal
+          {isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Repeat2 className="size-4" aria-hidden />
+          )}{" "}
+          <span>Gerar treinos do padrão semanal</span>
         </button>
         <Mensagem msg={msg} />
       </div>

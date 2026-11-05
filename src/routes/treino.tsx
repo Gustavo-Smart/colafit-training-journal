@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDados } from "@/lib/acoes";
 import {
@@ -115,9 +115,9 @@ function useSessao(data: string) {
 
 function Metrica({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="rounded-lg bg-secondary/60 px-2 py-2 text-center">
-      <p className="font-mono text-lg font-medium tabular-nums">{valor}</p>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{rotulo}</p>
+    <div className="px-1 py-2 text-center">
+      <p className="font-mono text-base font-medium tabular-nums">{valor}</p>
+      <p className="mt-1.5 text-[10px] uppercase tracking-wider opacity-70">{rotulo}</p>
     </div>
   );
 }
@@ -155,7 +155,7 @@ function PaginaTreino() {
     return (
       <>
         <Cabecalho titulo="Treino" />
-        <div className="space-y-3 px-4">
+        <div className="pagina-conteudo">
           <div className="cartao h-48 animate-pulse" aria-hidden />
         </div>
       </>
@@ -166,7 +166,7 @@ function PaginaTreino() {
     return (
       <>
         <Cabecalho titulo="Treino" subtitulo={formatarDataPtBr(data)} />
-        <div className="space-y-3 px-4">
+        <div className="pagina-conteudo">
           <section className="cartao space-y-3">
             <p className="text-sm text-muted-foreground">Nenhum treino registrado para este dia.</p>
             <div className="flex gap-2">
@@ -192,95 +192,86 @@ function PaginaTreino() {
   return (
     <>
       <Cabecalho
-        titulo={data === hoje ? "Treino de hoje" : "Treino"}
+        titulo={registro.grupos_musculares.join(" + ")}
+        contexto="Treino ao vivo"
         subtitulo={`${formatarDataPtBr(data)} · ${ROTULOS_FOCO[registro.foco]}`}
+        data={data}
       />
-      <div className="space-y-3 px-4">
-        <section
-          className={`cartao space-y-4 text-center transition-colors ${
-            estado === "descansando" ? "border-primary/60 bg-primary/5" : ""
-          }`}
-          aria-label="Cronômetro do treino"
+      <main className="pagina-conteudo">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground"
         >
-          {!sessao || !medidas ? (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {exercicios.length} {exercicios.length === 1 ? "exercício" : "exercícios"} hoje.
-                Toque em play para começar a contar.
+          <ArrowLeft className="size-4" aria-hidden /> Voltar ao diário
+        </Link>
+        <section className="space-y-3" aria-label="Cronômetro do treino">
+          <div className="relogio-treino space-y-4">
+            <div>
+              <p className="rotulo mb-0">
+                {estado === "finalizado"
+                  ? "Treino finalizado"
+                  : estado === "descansando"
+                    ? "Em descanso"
+                    : sessao
+                      ? "Tempo total"
+                      : "Pronto para começar"}
               </p>
-              <button type="button" className="btn btn-primario w-full" onClick={iniciar}>
-                <Play className="size-5" /> Iniciar treino
-              </button>
-            </>
+              <p
+                className="my-3 break-all font-mono text-5xl font-medium leading-tight tracking-tight tabular-nums min-[390px]:text-6xl"
+                role="timer"
+                aria-label="Tempo total do treino"
+              >
+                {formatarCronometro(medidas?.total ?? 0)}
+              </p>
+            </div>
+            {estado === "descansando" && medidas && (
+              <div
+                className="rounded-xl bg-primary px-3 py-3 text-primary-foreground"
+                aria-live="polite"
+              >
+                <p className="text-xs font-medium">Descansando</p>
+                <p className="mt-1 font-mono text-3xl tabular-nums">
+                  {formatarCronometro(medidas.descansoAtual)}
+                </p>
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-2 border-t border-current/20 pt-3">
+              <Metrica rotulo="Treinando" valor={formatarCronometro(medidas?.ativo ?? 0)} />
+              <Metrica rotulo="Descanso" valor={formatarCronometro(medidas?.descanso ?? 0)} />
+              <Metrica rotulo="Pausas" valor={String(sessao?.pausas ?? 0)} />
+            </div>
+          </div>
+          {!sessao || !medidas ? (
+            <button type="button" className="btn btn-primario w-full" onClick={iniciar}>
+              <Play className="size-4" aria-hidden /> Iniciar treino
+            </button>
+          ) : estado === "finalizado" ? (
+            <button type="button" className="btn btn-secundario w-full" onClick={reiniciar}>
+              <RotateCcw className="size-4" aria-hidden /> Zerar e começar de novo
+            </button>
           ) : (
-            <>
-              <div>
-                <p className="rotulo mb-0">
-                  {estado === "finalizado" ? "Treino finalizado" : "Tempo total"}
-                </p>
-                <p
-                  className="font-mono text-6xl font-medium tabular-nums leading-tight"
-                  role="timer"
-                  aria-label="Tempo total do treino"
-                >
-                  {formatarCronometro(medidas.total)}
-                </p>
-              </div>
-
-              {estado === "descansando" && (
-                <div
-                  className="rounded-lg border border-primary/40 bg-primary/10 py-3"
-                  aria-live="polite"
-                >
-                  <p className="rotulo mb-0 text-primary">Descansando</p>
-                  <p className="font-mono text-4xl font-medium tabular-nums text-primary">
-                    {formatarCronometro(medidas.descansoAtual)}
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-2">
-                <Metrica rotulo="Treinando" valor={formatarCronometro(medidas.ativo)} />
-                <Metrica rotulo="Descanso" valor={formatarCronometro(medidas.descanso)} />
-                <Metrica rotulo="Pausas" valor={String(sessao.pausas)} />
-              </div>
-
-              {estado === "treinando" && (
-                <div className="grid grid-cols-[1fr_auto] gap-2">
-                  <button type="button" className="btn btn-secundario" onClick={pausarTreino}>
-                    <Pause className="size-5" /> Pausar e descansar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-fantasma"
-                    onClick={finalizarTreino}
-                    aria-label="Finalizar treino"
-                  >
-                    <Flag className="size-5" /> Finalizar
-                  </button>
-                </div>
-              )}
-              {estado === "descansando" && (
-                <div className="grid grid-cols-[1fr_auto] gap-2">
-                  <button type="button" className="btn btn-primario" onClick={retomarTreino}>
-                    <Play className="size-5" /> Retomar treino
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-fantasma"
-                    onClick={finalizarTreino}
-                    aria-label="Finalizar treino"
-                  >
-                    <Flag className="size-5" /> Finalizar
-                  </button>
-                </div>
-              )}
-              {estado === "finalizado" && (
-                <button type="button" className="btn btn-secundario w-full" onClick={reiniciar}>
-                  <RotateCcw className="size-4" /> Zerar e começar de novo
-                </button>
-              )}
-            </>
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[1fr_auto]">
+              <button
+                type="button"
+                className="btn btn-primario"
+                onClick={estado === "descansando" ? retomarTreino : pausarTreino}
+              >
+                {estado === "descansando" ? (
+                  <Play className="size-4" aria-hidden />
+                ) : (
+                  <Pause className="size-4" aria-hidden />
+                )}
+                {estado === "descansando" ? "Retomar treino" : "Pausar e descansar"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secundario"
+                onClick={finalizarTreino}
+                aria-label="Finalizar treino"
+              >
+                <Flag className="size-4" aria-hidden /> Finalizar
+              </button>
+            </div>
           )}
         </section>
 
@@ -300,7 +291,7 @@ function PaginaTreino() {
                 <p className="rotulo mb-0">
                   Exercício {Math.min(indice, exercicios.length - 1) + 1} de {exercicios.length}
                 </p>
-                <h2 className="break-words font-display text-xl font-bold uppercase leading-tight">
+                <h2 className="my-2 break-words font-display text-2xl font-bold leading-tight">
                   {atual.nome.trim()}
                 </h2>
                 <p className="font-mono text-xs text-muted-foreground">
@@ -322,8 +313,8 @@ function PaginaTreino() {
           </section>
         )}
 
-        <section className="cartao" aria-label="Lista de exercícios">
-          <h3 className="rotulo">Exercícios</h3>
+        <section aria-label="Lista de exercícios">
+          <h3 className="mb-3 text-2xl font-bold">Seu treino</h3>
           <ol className="divide-y divide-border">
             {exercicios.map((e, i) => (
               <li key={i}>
@@ -347,7 +338,7 @@ function PaginaTreino() {
             ))}
           </ol>
         </section>
-      </div>
+      </main>
     </>
   );
 }

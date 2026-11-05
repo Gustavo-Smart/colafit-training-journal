@@ -40,6 +40,11 @@ export function inicioDaSemana(s: string): string {
   return adicionarDias(s, -obterDiaSemanaIndice(s));
 }
 
+/** Segunda-feira da semana que contém a data (a semana do mascote vai de segunda a domingo). */
+export function inicioDaSemanaSegunda(s: string): string {
+  return adicionarDias(s, -((obterDiaSemanaIndice(s) + 6) % 7));
+}
+
 export const NOMES_MESES = [
   "Janeiro",
   "Fevereiro",

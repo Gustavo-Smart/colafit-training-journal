@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { NotebookPen, Trash2 } from "lucide-react";
 import { limparRegistros, useDados } from "@/lib/acoes";
 import {
   GRUPOS_MUSCULARES,
@@ -78,11 +79,15 @@ function PaginaHistorico() {
 
   return (
     <>
-      <Cabecalho titulo="Histórico" subtitulo={subtitulo} />
+      <Cabecalho
+        contexto="Seu caminho até aqui"
+        titulo="Histórico de treinos."
+        subtitulo={subtitulo}
+      />
 
       {gruposPresentes.length > 1 && (
         <div
-          className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]"
+          className="mb-6 flex flex-wrap gap-2 px-5 sm:px-6"
           role="group"
           aria-label="Filtrar por grupo muscular"
         >
@@ -109,9 +114,11 @@ function PaginaHistorico() {
         </div>
       )}
 
-      <div className="px-4">
+      <main className="pagina-conteudo">
         {pronto && !lista.length && (
-          <div className="cartao space-y-3 text-center">
+          <div className="cartao space-y-4 py-9 text-center">
+            <NotebookPen className="mx-auto size-8 text-primary" strokeWidth={1.5} aria-hidden />
+            <h2 className="text-3xl font-bold">Seu primeiro capítulo.</h2>
             <p className="text-sm text-muted-foreground">
               Nenhum registro ainda. Adicione seu primeiro treino.
             </p>
@@ -123,7 +130,7 @@ function PaginaHistorico() {
 
         {meses.map(({ chave, titulo, itens }) => (
           <section key={chave} aria-label={titulo} className="mb-2">
-            <h2 className="sticky top-0 z-10 -mx-4 flex items-baseline justify-between bg-background/95 px-4 py-2 text-base font-bold text-muted-foreground backdrop-blur">
+            <h2 className="sticky top-0 z-10 mb-3 flex items-baseline justify-between bg-background/95 py-3 text-2xl font-bold backdrop-blur-md">
               {titulo}
               <span className="font-mono text-xs font-normal normal-case">
                 {plural(itens.length, "treino", "treinos")}
@@ -141,7 +148,7 @@ function PaginaHistorico() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button type="button" className="btn btn-fantasma mt-6 w-full text-destructive">
-                Limpar todo o histórico
+                <Trash2 className="size-4" aria-hidden /> Limpar todo o histórico
               </button>
             </AlertDialogTrigger>
             <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-xl">
@@ -164,7 +171,7 @@ function PaginaHistorico() {
             </AlertDialogContent>
           </AlertDialog>
         )}
-      </div>
+      </main>
     </>
   );
 }

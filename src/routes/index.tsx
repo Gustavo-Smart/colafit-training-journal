@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { obterDataHojeLocal } from "@/lib/dominio/datas";
+import { DIAS_SEMANA_ROTULOS } from "@/lib/dominio/constantes";
+import { formatarDataPtBr, obterDataHojeLocal, obterDiaSemanaIndice } from "@/lib/dominio/datas";
 import { useDados } from "@/lib/acoes";
 import { Cabecalho } from "@/components/ui-colafit";
 import { CalendarioMensal } from "@/components/CalendarioMensal";
 import { PainelDia } from "@/components/PainelDia";
-import { MenuNovoTreino } from "@/components/MenuNovoTreino";
+import { CartaoMascote } from "@/components/mascote/CartaoMascote";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -44,8 +45,16 @@ function Inicio() {
 
   return (
     <>
-      <Cabecalho titulo="Diário de Treino" />
-      <div className="space-y-3 px-4 pb-20">
+      <Cabecalho
+        titulo="Um treino de cada vez."
+        contexto={
+          hoje
+            ? `${DIAS_SEMANA_ROTULOS[obterDiaSemanaIndice(hoje)]}, ${formatarDataPtBr(hoje)}`
+            : "Diário de treino"
+        }
+        data={selecionado || undefined}
+      />
+      <main className="pagina-conteudo">
         {hoje ? (
           <>
             <CalendarioMensal
@@ -54,7 +63,8 @@ function Inicio() {
               selecionado={selecionado}
               onSelecionar={setSelecionado}
             />
-            <PainelDia data={selecionado} registro={registro} />
+            <PainelDia data={selecionado} registro={registro} hoje={hoje} />
+            <CartaoMascote registros={registros_treino} hoje={hoje} />
           </>
         ) : (
           <>
@@ -62,8 +72,7 @@ function Inicio() {
             <div className="cartao h-32 animate-pulse" aria-hidden />
           </>
         )}
-      </div>
-      <MenuNovoTreino data={selecionado || undefined} />
+      </main>
     </>
   );
 }

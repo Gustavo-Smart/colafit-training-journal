@@ -12,13 +12,16 @@ import { BadgeGrupo } from "./ui-colafit";
 export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
   const algumaAnimacao = registro.exercicios.some((e) => resolverMotion(e.nome));
   return (
-    <ul className="divide-y divide-border">
+    <ul className="lista-exercicios divide-y divide-border">
       {registro.exercicios.map((e, i) => (
         <li
           key={i}
           className={`flex items-center gap-2 text-sm ${algumaAnimacao ? "py-1" : "py-2"}`}
         >
-          <span className="min-w-0 flex-1 break-words">{e.nome}</span>
+          <span className="w-4 shrink-0 font-mono text-[10px] text-muted-foreground" aria-hidden>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span className="min-w-0 flex-1 break-words text-[13px] leading-relaxed">{e.nome}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {e.series || "3"} × {e.repeticoes || "—"}
           </span>
@@ -57,7 +60,7 @@ async function excluirComDesfazer(registro: RegistroTreino) {
 export function AcoesTreino({ registro }: { registro: RegistroTreino }) {
   const data = registro.data;
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 border-t pt-4">
       <Link to="/planejar" search={{ data }} className="btn btn-sm btn-secundario">
         <Pencil className="size-3.5" /> Editar
       </Link>

@@ -133,7 +133,7 @@ export function FormularioTreino({
 
   return (
     <form
-      className="cartao scroll-mt-4 space-y-4"
+      className="scroll-mt-4 space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         salvar();
@@ -209,7 +209,7 @@ export function FormularioTreino({
             </option>
           ))}
         </select>
-        <p className="mt-1.5 text-xs italic text-muted-foreground">
+        <p className="mt-3 rounded-[0.7rem] bg-secondary px-3 py-3 text-xs leading-relaxed text-muted-foreground">
           {DESCRICOES_FOCO[valor.foco]} Descanso entre séries:{" "}
           <span className="font-mono not-italic">{INTERVALOS_DESCANSO_SEGUNDOS[valor.foco]}s</span>
         </p>
@@ -217,7 +217,12 @@ export function FormularioTreino({
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xl font-bold">Exercícios</h3>
+          <h3 className="text-2xl font-bold">
+            Exercícios{" "}
+            <span className="font-sans text-xs font-normal text-muted-foreground">
+              ({valor.exercicios.length})
+            </span>
+          </h3>
           <button
             type="button"
             className="btn btn-sm btn-tracejado"
@@ -287,7 +292,7 @@ export function FormularioTreino({
       )}
 
       {/* Barra de ação fixa acima da navegação: salvar e a duração ficam sempre à mão, mesmo com muitos exercícios. */}
-      <div className="sticky bottom-[calc(var(--altura-nav)+env(safe-area-inset-bottom)+0.5rem)] z-20 -mx-1 -mb-1 space-y-2 rounded-xl border bg-popover/95 p-2 shadow-lg backdrop-blur">
+      <div className="sticky bottom-[calc(var(--altura-nav)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-3 rounded-[1.1rem] border bg-popover/95 p-4 shadow-lg backdrop-blur-md">
         <Mensagem msg={mensagem} onFechar={() => onMensagem(null)} />
         <div className="flex items-center justify-between px-1">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">

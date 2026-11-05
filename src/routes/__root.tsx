@@ -16,7 +16,7 @@ import { NavegacaoInferior } from "../components/ui-colafit";
 import { Toaster } from "../components/ui/sonner";
 
 const FONTES =
-  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap";
 
 function NotFoundComponent() {
   return (
@@ -89,7 +89,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Registre, planeje e acompanhe seus treinos de musculação em um diário mobile-first.",
       },
-      { name: "theme-color", content: "#1b1c21" },
+      { name: "theme-color", content: "#151715", media: "(prefers-color-scheme: dark)" },
+      { name: "theme-color", content: "#f5f3ee", media: "(prefers-color-scheme: light)" },
       { property: "og:title", content: "Diário de Treino — ColaFit" },
       {
         property: "og:description",
@@ -141,7 +142,11 @@ function RootComponent() {
         <Outlet />
       </div>
       <NavegacaoInferior />
-      <Toaster theme="dark" position="top-center" offset="max(0.75rem, env(safe-area-inset-top))" />
+      <Toaster
+        theme="system"
+        position="top-center"
+        offset="max(0.75rem, env(safe-area-inset-top))"
+      />
     </QueryClientProvider>
   );
 }

@@ -104,19 +104,27 @@ function Planejar() {
 
   return (
     <>
-      <Cabecalho titulo="Planejar" />
+      <Cabecalho
+        contexto="Planejamento"
+        titulo={editando ? "Ajuste seu treino." : "O próximo passo é seu."}
+        data={form.data || undefined}
+      />
       <Tabs value={aba} onValueChange={(v) => irParaAba(v as Aba)}>
-        <div className="sticky top-0 z-30 bg-background/90 px-4 pb-2 pt-1 backdrop-blur">
-          <TabsList className="grid h-11 w-full grid-cols-3">
+        <div className="sticky top-0 z-30 bg-background/95 px-5 pb-5 pt-1 backdrop-blur-md sm:px-6">
+          <TabsList className="grid h-[3.25rem] w-full grid-cols-3 rounded-[0.85rem] bg-secondary p-1">
             {ABAS.map(({ valor, rotulo }) => (
-              <TabsTrigger key={valor} value={valor} className="h-9">
+              <TabsTrigger
+                key={valor}
+                value={valor}
+                className="h-11 rounded-[0.65rem] text-xs data-[state=active]:bg-card data-[state=active]:text-foreground"
+              >
                 {rotulo}
               </TabsTrigger>
             ))}
           </TabsList>
         </div>
 
-        <div className="px-4">
+        <main className="pagina-conteudo">
           <TabsContent value="treino" className="mt-2">
             <FormularioTreino
               valor={form}
@@ -157,7 +165,7 @@ function Planejar() {
           <TabsContent value="ciclo" className="mt-2">
             <SecaoCicloSemanal />
           </TabsContent>
-        </div>
+        </main>
       </Tabs>
     </>
   );

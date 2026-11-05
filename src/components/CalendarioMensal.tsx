@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarCheck2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { GRUPOS_MUSCULARES, type RegistroTreino } from "@/lib/dominio/constantes";
 import {
@@ -20,6 +20,7 @@ interface Props {
 }
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
+const SEMANA_CURTA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 const MAX_PONTOS = 3;
 
 const paraAnoMes = (data: string) => {
@@ -101,12 +102,12 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
         onClick={() => onSelecionar(data)}
         aria-pressed={ativo}
         aria-label={`${formatarDataPtBr(data)}${registro ? `, treino de ${registro.grupos_musculares.join(" e ")}` : ""}`}
-        className={`flex flex-col items-center justify-center gap-0.5 rounded-lg font-mono text-sm transition active:scale-95 ${
-          rotuloSemana ? "h-16" : "h-11"
+        className={`flex flex-col items-center justify-center gap-2 rounded-[0.85rem] font-mono text-base transition active:scale-95 ${
+          rotuloSemana ? "h-[4.5rem]" : "h-12"
         } ${destaque}`}
       >
         {rotuloSemana && (
-          <span aria-hidden className="text-xs opacity-70">
+          <span aria-hidden className="font-sans text-[10px] font-medium opacity-70">
             {rotuloSemana}
           </span>
         )}
@@ -127,33 +128,37 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
   };
 
   return (
-    <section className="cartao p-3" aria-label="Calendário de treinos">
-      <div className="mb-2 flex items-center gap-1">
-        <button
-          type="button"
-          className="btn btn-sm btn-fantasma"
-          onClick={() => mover(-1)}
-          aria-label={expandido ? "Mês anterior" : "Semana anterior"}
-        >
-          <ChevronLeft className="size-4" />
-        </button>
-        <div className="min-w-0 flex-1 text-center">
-          <h2 className="text-xl font-bold leading-tight" aria-live="polite">
+    <section aria-label="Calendário de treinos">
+      <div className="mb-2 flex items-center gap-0.5">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-sans text-sm font-semibold leading-tight" aria-live="polite">
             {NOMES_MESES[titulo.mes - 1]}{" "}
-            <span className="font-mono text-sm text-muted-foreground">{titulo.ano}</span>
+            <span className="text-xs text-muted-foreground">{titulo.ano}</span>
           </h2>
-          <p className="text-xs text-muted-foreground">{resumo}</p>
         </div>
         <button
           type="button"
-          className="btn btn-sm btn-fantasma"
+          className="btn btn-sm btn-fantasma p-0"
+          onClick={irParaHoje}
+          aria-label="Hoje"
+        >
+          <CalendarCheck2 className="size-4" aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-fantasma p-0"
+          onClick={() => mover(-1)}
+          aria-label={expandido ? "Mês anterior" : "Semana anterior"}
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-fantasma p-0"
           onClick={() => mover(1)}
           aria-label={expandido ? "Próximo mês" : "Próxima semana"}
         >
           <ChevronRight className="size-4" />
-        </button>
-        <button type="button" className="btn btn-sm btn-secundario" onClick={irParaHoje}>
-          Hoje
         </button>
       </div>
 
@@ -168,7 +173,7 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
         </div>
       ) : (
         <div className="grid grid-cols-7 gap-1 text-center">
-          {diasDaSemana.map((data, i) => renderDia(data, SEMANA[i]))}
+          {diasDaSemana.map((data, i) => renderDia(data, SEMANA_CURTA[i]))}
         </div>
       )}
 
@@ -186,15 +191,22 @@ export function CalendarioMensal({ registros, hoje, selecionado, onSelecionar }:
         </ul>
       )}
 
-      <button
-        type="button"
-        className="-mb-2 mt-1 flex h-8 w-full items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/60"
-        onClick={alternar}
-        aria-expanded={expandido}
-        aria-label={expandido ? "Recolher para a semana" : "Ver o mês completo"}
-      >
-        <ChevronDown className={`size-5 transition ${expandido ? "rotate-180" : ""}`} />
-      </button>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{resumo}</p>
+        <button
+          type="button"
+          className="btn btn-sm btn-fantasma gap-1 px-1 text-primary"
+          onClick={alternar}
+          aria-expanded={expandido}
+          aria-label={expandido ? "Recolher para a semana" : "Ver o mês completo"}
+        >
+          {expandido ? "Ver semana" : "Ver mês"}
+          <ChevronDown
+            className={`size-3.5 transition ${expandido ? "rotate-180" : ""}`}
+            aria-hidden
+          />
+        </button>
+      </div>
     </section>
   );
 }

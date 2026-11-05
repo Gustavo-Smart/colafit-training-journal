@@ -1,45 +1,85 @@
 import { Link } from "@tanstack/react-router";
-import { Dumbbell, Plus, Repeat, X } from "lucide-react";
+import { ArrowUpRight, Dumbbell, Plus, Repeat2, X } from "lucide-react";
 import { useState } from "react";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "./ui/drawer";
 
-/** Botão flutuante (+) com atalhos para treino avulso e novo ciclo (RF-09). */
+/** Os mesmos atalhos do botão flutuante, agora no cabeçalho. */
 export function MenuNovoTreino({ data }: { data?: string | undefined }) {
   const [aberto, setAberto] = useState(false);
-  const fechar = () => setAberto(false);
-
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--altura-nav)+1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md">
-      <div className="flex flex-col items-end gap-2 px-4">
-        {aberto && (
-          <div className="pointer-events-auto flex flex-col items-end gap-2 animate-in fade-in slide-in-from-bottom-2">
-            <Link
-              to="/planejar"
-              search={data ? { modo: "treino", data } : { modo: "treino" }}
-              className="btn btn-secundario border shadow-lg"
-              onClick={fechar}
-            >
-              <Dumbbell className="size-4" /> Treino avulso
-            </Link>
-            <Link
-              to="/planejar"
-              search={{ modo: "ciclo" }}
-              className="btn btn-secundario border shadow-lg"
-              onClick={fechar}
-            >
-              <Repeat className="size-4" /> Novo ciclo de treino
-            </Link>
-          </div>
-        )}
+    <Drawer open={aberto} onOpenChange={setAberto} shouldScaleBackground={false}>
+      <DrawerTrigger asChild>
         <button
           type="button"
-          onClick={() => setAberto((a) => !a)}
-          aria-label={aberto ? "Fechar menu" : "Novo treino"}
-          aria-expanded={aberto}
-          className="fab btn btn-primario pointer-events-auto size-14 rounded-full p-0"
+          className="btn btn-primario size-12 shrink-0 p-0"
+          aria-label="Novo treino"
         >
-          {aberto ? <X className="size-6" /> : <Plus className="size-6" />}
+          <Plus className="size-5" aria-hidden />
         </button>
-      </div>
-    </div>
+      </DrawerTrigger>
+      <DrawerContent className="mx-auto max-w-md rounded-t-3xl bg-card pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <DrawerHeader className="px-6 text-left">
+          <div className="flex items-center justify-between gap-3">
+            <DrawerTitle className="font-display text-3xl font-bold">
+              O que vamos treinar?
+            </DrawerTitle>
+            <DrawerClose asChild>
+              <button
+                type="button"
+                className="btn btn-fantasma size-11 p-0"
+                aria-label="Fechar menu"
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+            </DrawerClose>
+          </div>
+          <DrawerDescription>Escolha como organizar seu próximo treino.</DrawerDescription>
+        </DrawerHeader>
+        <div className="px-6">
+          <Link
+            to="/planejar"
+            search={data ? { modo: "treino", data } : { modo: "treino" }}
+            onClick={() => setAberto(false)}
+            className="flex min-h-24 items-center gap-4 border-b py-4"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary">
+              <Dumbbell className="size-5" aria-hidden />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-semibold">Treino avulso</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Monte o treino de um dia.
+              </span>
+            </span>
+            <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
+          <Link
+            to="/planejar"
+            search={{ modo: "ciclo" }}
+            onClick={() => setAberto(false)}
+            className="flex min-h-24 items-center gap-4 py-4"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary">
+              <Repeat2 className="size-5" aria-hidden />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-semibold">Novo ciclo de treino</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Organize as próximas semanas.
+              </span>
+            </span>
+            <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

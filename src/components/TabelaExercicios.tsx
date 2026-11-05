@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { criarLinhaVazia, type ItemExercicio } from "@/lib/dominio/constantes";
 import { BotaoMotion } from "./motion/BotaoMotion";
@@ -18,6 +18,8 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
   const campoNome = (el: HTMLInputElement | null, i: number) => {
     if (el && focarUltima.current && i === linhas.length - 1) {
       focarUltima.current = false;
+      const detalhe = el.closest("details");
+      if (detalhe) detalhe.open = true;
       el.focus();
     }
   };
@@ -28,11 +30,26 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
   return (
     <div className="space-y-2">
       {linhas.map((l, i) => (
-        <div key={i} className="space-y-2 rounded-lg border bg-background/40 p-2">
-          <div className="flex gap-2">
+        <details key={i} className="editor-exercicio" open={i === 0 || undefined}>
+          <summary className="flex min-h-11 items-center gap-2 py-1">
+            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <span className="min-w-0 flex-1 break-words text-sm font-medium">
+              {l.nome.trim() || "Novo exercício"}
+            </span>
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+              {l.series || "3"} × {l.repeticoes || "—"}
+            </span>
+            <ChevronDown
+              className="seta-detalhe size-4 shrink-0 text-muted-foreground transition-transform"
+              aria-hidden
+            />
+          </summary>
+          <div className="mb-3 flex gap-2">
             <input
               ref={(el) => campoNome(el, i)}
-              className="campo"
+              className="campo border-0 bg-transparent px-0 font-medium"
               placeholder="Ex: Supino reto"
               aria-label={`Exercício ${i + 1}`}
               value={l.nome}
@@ -46,16 +63,13 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               }
             />
           </div>
-          <div className="grid grid-cols-[4.5rem_1fr_2.25rem] items-end gap-2">
+          <div className="mb-2 grid grid-cols-[4.5rem_minmax(0,1fr)_2.75rem] items-end gap-2">
             <div>
-              <span
-                aria-hidden
-                className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground"
-              >
+              <span aria-hidden className="mb-2 block text-xs text-muted-foreground">
                 Séries
               </span>
               <input
-                className="campo px-1 text-center font-mono"
+                className="campo bg-background px-1 text-center font-mono"
                 placeholder="4"
                 inputMode="numeric"
                 aria-label={`Séries do exercício ${i + 1}`}
@@ -64,14 +78,11 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               />
             </div>
             <div>
-              <span
-                aria-hidden
-                className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground"
-              >
+              <span aria-hidden className="mb-2 block text-xs text-muted-foreground">
                 Repetições
               </span>
               <input
-                className="campo font-mono"
+                className="campo bg-background font-mono"
                 placeholder="10-12 ou 30s"
                 aria-label={`Repetições do exercício ${i + 1}`}
                 value={l.repeticoes}
@@ -87,7 +98,7 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               <Trash2 className="size-4" />
             </button>
           </div>
-        </div>
+        </details>
       ))}
       <button
         type="button"
