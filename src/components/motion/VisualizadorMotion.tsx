@@ -5,6 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { amostrarPose } from "@/lib/motions/pose";
 import type { Motion, Vista } from "@/lib/motions/tipos";
 import { criarManequim, enquadramento } from "./manequim";
+import { carregarPiloto, liberarGrupo, PILOTOS, type AtorMotion } from "./piloto";
 
 interface Props {
   motion: Motion;
@@ -44,6 +45,8 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
   useEffect(() => {
     const el = quadro.current;
     if (!el) return;
+    let cancelado = false;
+    el.dataset["renderizador"] = "original";
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -54,16 +57,46 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     const canvas = renderer.domElement;
     canvas.className = "block size-full";
     canvas.setAttribute("aria-hidden", "true");
     el.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4150, 1.6));
-    const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+    const piloto = Boolean(PILOTOS[motion.id]);
+    scene.add(new THREE.HemisphereLight(0xe5efff, 0x303747, piloto ? 1.8 : 1.6));
+    const sol = new THREE.DirectionalLight(0xfff4e8, 2.2);
     sol.position.set(-2, 4, 3);
     scene.add(sol);
+    const cenario = new THREE.Group();
+    if (piloto) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(1024, 1024);
+      sol.shadow.camera.left = sol.shadow.camera.bottom = -1.6;
+      sol.shadow.camera.right = sol.shadow.camera.top = 1.6;
+      sol.shadow.camera.near = 0.5;
+      sol.shadow.camera.far = 8;
+      sol.shadow.normalBias = 0.015;
+      const preenchimento = new THREE.DirectionalLight(0xc3d9ff, 0.9);
+      preenchimento.position.set(3, 2, 1);
+      const contorno = new THREE.DirectionalLight(0xe4edff, 1.7);
+      contorno.position.set(1, 3, -3);
+      scene.add(preenchimento, contorno);
+      const chao = new THREE.Mesh(
+        new THREE.CircleGeometry(1.35, 64),
+        new THREE.MeshStandardMaterial({ color: "#252c36", roughness: 1 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.y = -0.006;
+      chao.receiveShadow = true;
+      cenario.add(chao);
+      cenario.visible = false;
+      scene.add(cenario);
+    }
 
     const enq = enquadramento(motion);
     const alvo = new THREE.Vector3(0, enq.alvoY, 0);
@@ -91,6 +124,12 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     const manequim = criarManequim();
     manequim.preparar(motion, cor);
     scene.add(manequim.grupo);
+    let ator: AtorMotion = {
+      grupo: manequim.grupo,
+      duracao: motion.duracao,
+      amostrar: (tempo) => manequim.aplicar(amostrarPose(motion, tempo), motion),
+      dispose: () => manequim.dispose(),
+    };
 
     const ajustar = () => {
       const largura = Math.max(el.clientWidth, 1);
@@ -109,11 +148,16 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     let tempo = reduzido ? motion.duracao * 0.5 : 0;
     let fator: Velocidade = 1;
     let anterior: number | null = null;
+    let desejaTocar = false;
+    let desenhando = false;
 
     const desenhar = () => {
-      manequim.aplicar(amostrarPose(motion, tempo), motion);
+      if (cancelado || desenhando) return;
+      desenhando = true;
+      ator.amostrar(tempo);
       controles.update();
       renderer.render(scene, camera);
+      desenhando = false;
     };
 
     camera.position.copy(alvo).addScaledVector(direcao, 5);
@@ -129,18 +173,29 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     const aoMudarVista = () => desenhar();
     controles.addEventListener("change", aoMudarVista);
 
-    api.current = {
-      iniciar: () => {
-        anterior = null;
-        renderer.setAnimationLoop((agora) => {
-          if (anterior !== null) tempo += Math.min((agora - anterior) / 1000, 0.1) * fator;
-          anterior = agora;
-          desenhar();
-        });
-      },
-      parar: () => {
+    const sincronizarLoop = () => {
+      anterior = null;
+      if (!desejaTocar || document.hidden) {
         renderer.setAnimationLoop(null);
         desenhar();
+        return;
+      }
+      renderer.setAnimationLoop((agora) => {
+        if (anterior !== null) tempo += Math.min((agora - anterior) / 1000, 0.1) * fator;
+        anterior = agora;
+        desenhar();
+      });
+    };
+    document.addEventListener("visibilitychange", sincronizarLoop);
+
+    api.current = {
+      iniciar: () => {
+        desejaTocar = true;
+        sincronizarLoop();
+      },
+      parar: () => {
+        desejaTocar = false;
+        sincronizarLoop();
       },
       definirVelocidade: (v) => {
         fator = v;
@@ -152,15 +207,40 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
         desenhar();
       },
     };
+    if (piloto) {
+      void carregarPiloto(motion, cor)
+        .then((novo) => {
+          if (cancelado) {
+            novo.dispose();
+            return;
+          }
+          // Preserve repetition phase even if the user paused or slowed down while loading.
+          tempo = (tempo / ator.duracao) * novo.duracao;
+          scene.remove(ator.grupo);
+          ator.dispose();
+          ator = novo;
+          scene.add(ator.grupo);
+          cenario.visible = true;
+          el.dataset["renderizador"] = "piloto";
+          desenhar();
+        })
+        .catch(() => {
+          if (!cancelado) el.dataset["renderizador"] = "alternativo";
+        });
+    }
     // O estado inicial (tocando/velocidade) é aplicado pelos efeitos abaixo.
 
     return () => {
+      cancelado = true;
       api.current = null;
       renderer.setAnimationLoop(null);
+      document.removeEventListener("visibilitychange", sincronizarLoop);
       observador.disconnect();
       controles.removeEventListener("change", aoMudarVista);
       controles.dispose();
-      manequim.dispose();
+      ator.dispose();
+      liberarGrupo(cenario);
+      sol.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

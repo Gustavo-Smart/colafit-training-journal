@@ -1,0 +1,17 @@
+{
+  "retrievedAt": "2026-11-05T20:19:07.389Z",
+  "packages": [
+    {
+      "source": "https://quaternius.itch.io/universal-base-characters",
+      "uploadId": "15861669",
+      "sha256": "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40",
+      "bytes": 128968391
+    },
+    {
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "uploadId": "17958403",
+      "sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "bytes": 15904933
+    }
+  ]
+}
