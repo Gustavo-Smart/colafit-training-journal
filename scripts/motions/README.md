@@ -27,4 +27,4 @@ bun run build
 
 Os testes usam os arquivos reais para conferir trilhas, ciclo, deformação da malha e contatos com erro máximo de 1 cm. Cobrem também a troca assíncrona de renderizador, alternativa original após falha, pausa, velocidade, movimento reduzido, segundo plano, fechamento durante download e reabertura sem acumular canvases.
 
-Para revisão visual no app, abrir agachamento, agachamento com barra, supino reto e corrida tanto no drawer quanto no treino ao vivo; conferir as vistas frontal, diagonal e lateral e as velocidades normal e lenta, em celular e desktop. As outras variantes do catálogo seguem usando o visualizador original.
+Para revisão visual no app, abrir agachamento, agachamento com barra, supino reto e corrida tanto no drawer quanto no treino ao vivo; conferir as vistas frontal, diagonal e lateral e as velocidades normal e lenta, em celular e desktop. Os demais exercícios usam o mesmo personagem, animado em tempo real por `src/components/motion/atleta.ts` a partir das poses de `src/lib/motions/motions.ts`; o manequim procedural original só aparece enquanto o modelo carrega ou se ele falhar.

@@ -45,20 +45,22 @@ Quando o rascunho HTML e a spec divergem, **a spec vence** (pares de combinaçã
 
 ## Motions 3D dos exercícios
 
-Cada exercício tem um botão (ícone de rotação 3D) que abre um drawer com um **manequim 3D animado**, músculos realçados na cor do grupo e dica de execução. O botão aparece em `TabelaResumo` (painel do dia e histórico) e ao lado do nome no editor (`TabelaExercicios`).
+Cada exercício tem um botão (ícone de rotação 3D) que abre um drawer com o **atleta 3D animado** (`public/motions/atleta.glb`), músculos realçados na cor do grupo e dica de execução. O botão aparece em `TabelaResumo` (painel do dia e histórico) e ao lado do nome no editor (`TabelaExercicios`).
 
 | Peça                                                             | Onde                                           |
 | ---------------------------------------------------------------- | ---------------------------------------------- |
 | Padrões de movimento (≈ 80) e poses-chave                        | `src/lib/motions/motions.ts`                   |
 | Nome do exercício → motion (acentos, "leve/pesado", texto livre) | `src/lib/motions/resolver.ts`                  |
 | Interpolação de poses (puro, testável)                           | `src/lib/motions/pose.ts`                      |
-| Manequim, adereços e apoio no chão (three.js)                    | `src/components/motion/manequim.ts`            |
+| Manequim oculto (esqueleto de referência) e adereços (three.js)  | `src/components/motion/manequim.ts`            |
+| Atleta animado pela pose de qualquer motion (retarget em tempo real) | `src/components/motion/atleta.ts`          |
+| Pilotos com clipes prontos (agachamento, supino, corrida)        | `src/components/motion/piloto.ts`              |
 | Cena, controles e ciclo de vida do WebGL                         | `src/components/motion/VisualizadorMotion.tsx` |
 | Botão + drawer (carrega o three.js só ao abrir)                  | `src/components/motion/BotaoMotion.tsx`        |
 
-- **Sem assets externos**: o movimento é gerado por ângulos de juntas (convenções em `tipos.ts`), então não há GIF/GLB para baixar nem licença de terceiros.
+- **Um personagem, todos os exercícios**: os pilotos usam clipes prontos (`clips.json`); os demais ≈ 76 padrões são gerados em tempo real: o manequim calcula a pose por ângulos de juntas (convenções em `tipos.ts`) e o atleta copia a rotação de cada osso, sem baixar um clipe por exercício. Se o GLB falhar, o manequim procedural continua como alternativa.
 - **Novo exercício no catálogo**: adicione uma regra em `resolver.ts` apontando para um motion existente (ou crie um motion novo). O teste de cobertura falha se algum nome de `BIBLIOTECA` ficar sem animação.
-- **Acessibilidade e mobile**: `prefers-reduced-motion` inicia pausado; o gesto horizontal gira a vista e o vertical continua rolando a página; o canvas só roda enquanto o drawer está aberto.
+- **Acessibilidade e mobile**: `prefers-reduced-motion` inicia pausado; qualquer arrasto sobre a cena gira a vista (a página rola pelas áreas fora dela); o canvas só roda enquanto o drawer está aberto.
 
 ## Backlog — "A definir"
 

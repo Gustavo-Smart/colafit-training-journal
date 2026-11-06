@@ -46,8 +46,8 @@ const onda = (fase: number) => (1 - Math.cos(2 * Math.PI * fase)) / 2;
 const giro = (fase: number) => 2 * Math.PI * fase;
 
 // Posturas-base reutilizadas ------------------------------------------------
-const SUPINO = { raizY: 0.52, raizZ: 0.1, raizPitch: -90, ambos: { joelho: 90 } } as const;
-const SENTADO = { raizY: 0.5, ambos: { quadrilFlex: 90, joelho: 90 } } as const;
+const SUPINO = { raizY: 0.55, raizZ: 0.1, raizPitch: -90, ambos: { joelho: 90 } } as const;
+const SENTADO = { raizY: 0.54, ambos: { quadrilFlex: 90, joelho: 90 } } as const;
 const NA_PONTA_DOS_PES = { raizPitch: 80 } as const;
 
 // ---------------------------------------------------------------------------
@@ -77,7 +77,7 @@ const supinoHalteres = variante(supinoReto, {
 });
 
 const INCLINADO = {
-  raizY: 0.5,
+  raizY: 0.54,
   raizZ: 0,
   raizPitch: -45,
   ambos: { quadrilFlex: 45, joelho: 90 },
@@ -184,11 +184,11 @@ const mergulhoParalelas = criar({
   vista: "lateral",
   amostrar: vaivem(
     pose({
-      raizY: 1.1,
+      raizY: 1.08,
       ambos: { ombroFlex: -5, ombroAbd: 8, cotovelo: 5, quadrilFlex: -5, joelho: 90 },
     }),
     pose({
-      raizY: 0.86,
+      raizY: 0.84,
       tronco: 25,
       ambos: { ombroFlex: 5, ombroAbd: 20, cotovelo: 95, quadrilFlex: -5, joelho: 90 },
     }),
@@ -231,9 +231,9 @@ const barraFixa = criar({
   ancora: "livre",
   vista: "lateral",
   amostrar: vaivem(
-    pose({ raizY: 1.16, ambos: { ombroFlex: 175, ombroAbd: 10, cotovelo: 3, joelho: 70 } }),
+    pose({ raizY: 1.2, ambos: { ombroFlex: 175, ombroAbd: 10, cotovelo: 3, joelho: 70 } }),
     pose({
-      raizY: 1.55,
+      raizY: 1.6,
       tronco: -8,
       ambos: { ombroFlex: 80, ombroAbd: 30, cotovelo: 130, joelho: 70 },
     }),
@@ -738,19 +738,19 @@ const stepUp = criar({
   amostrar: sequencia([
     STEP_A,
     pose({
-      raizY: 0.96,
+      raizY: 1.0,
       raizZ: 0.12,
       e: { quadrilFlex: 62, joelho: 62 },
       d: { quadrilFlex: 0, joelho: 0 },
     }),
     pose({
-      raizY: 1.23,
+      raizY: 1.27,
       raizZ: 0.4,
       e: { quadrilFlex: 0, joelho: 0 },
       d: { quadrilFlex: 40, joelho: 80 },
     }),
     pose({
-      raizY: 0.96,
+      raizY: 1.0,
       raizZ: 0.12,
       e: { quadrilFlex: 62, joelho: 62 },
       d: { quadrilFlex: 0, joelho: 0 },
@@ -771,13 +771,13 @@ const legPress = criar({
   vista: "lateral",
   amostrar: vaivem(
     pose({
-      raizY: 0.55,
+      raizY: 0.58,
       raizZ: -0.45,
       raizPitch: -55,
       ambos: { quadrilFlex: 100, joelho: 120, ombroFlex: 20, cotovelo: 60 },
     }),
     pose({
-      raizY: 0.55,
+      raizY: 0.58,
       raizZ: -0.45,
       raizPitch: -55,
       ambos: { quadrilFlex: 60, joelho: 8, ombroFlex: 20, cotovelo: 60 },
@@ -942,11 +942,11 @@ const elevacaoPernasBarra = criar({
   vista: "lateral",
   amostrar: vaivem(
     pose({
-      raizY: 1.16,
+      raizY: 1.2,
       ambos: { ombroFlex: 175, ombroAbd: 10, cotovelo: 3, quadrilFlex: 5, joelho: 5 },
     }),
     pose({
-      raizY: 1.16,
+      raizY: 1.2,
       tronco: -6,
       ambos: { ombroFlex: 175, ombroAbd: 10, cotovelo: 3, quadrilFlex: 90, joelho: 20 },
     }),
@@ -1072,7 +1072,7 @@ const bicicleta = criar({
   amostrar: (fase) => {
     const f = giro(fase);
     return pose({
-      raizY: 0.78,
+      raizY: 0.82,
       raizZ: -0.1,
       tronco: 30,
       ambos: { ombroFlex: 50, cotovelo: 25 },

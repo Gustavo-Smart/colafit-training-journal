@@ -4,17 +4,22 @@ import { ZONAS_MUSCULARES } from "@/lib/motions/tipos";
 
 const GRAU = Math.PI / 180;
 
-/** Medidas do manequim, em metros (≈ 1,75 m de altura). */
+/**
+ * Medidas do manequim, em metros. Seguem as proporções do personagem `atleta.glb` para que o
+ * manequim possa servir de esqueleto de referência (retarget) sem deslocar mãos e pés.
+ */
 const M = {
-  tronco: 0.55,
-  ombroY: 0.5,
-  ombroX: 0.2,
-  braco: 0.3,
-  antebraco: 0.27,
-  quadrilX: 0.1,
+  tronco: 0.549,
+  ombroY: 0.484,
+  ombroX: 0.212,
+  braco: 0.251,
+  antebraco: 0.243,
+  /** Distância do punho ao ponto de pegada (palma). */
+  palma: 0.07,
+  quadrilX: 0.114,
   coxa: 0.43,
-  canela: 0.43,
-  pe: 0.07,
+  canela: 0.456,
+  pe: 0.086,
 };
 
 export const ALTURA_BANCO = 0.45;
@@ -29,13 +34,27 @@ interface Sonda {
 
 export interface Manequim {
   grupo: THREE.Group;
+  /** Nós do esqueleto (para outros corpos copiarem a pose). */
+  nos: {
+    raiz: THREE.Group;
+    tronco: THREE.Group;
+    pescoco: THREE.Group;
+    e: LadoNos;
+    d: LadoNos;
+  };
   /** Realça os músculos do motion e monta os adereços. */
   preparar(motion: Motion, corGrupo: string): void;
   aplicar(pose: Pose, motion: Motion): void;
+  /** Esconde o corpo e o chão do manequim, mantendo adereços e esqueleto (outro corpo assume). */
+  ocultarCorpo(): void;
+  /** Faz os adereços seguirem estes pontos (palmas de outro corpo) em vez das mãos do manequim. */
+  definirMaos(e: THREE.Object3D, d: THREE.Object3D): void;
+  /** Reposiciona os adereços a partir da pose atual do manequim e das mãos definidas. */
+  atualizarAderecos(motion: Motion): void;
   dispose(): void;
 }
 
-type LadoNos = {
+export type LadoNos = {
   ombro: THREE.Group;
   cotovelo: THREE.Group;
   mao: THREE.Group;
@@ -153,17 +172,17 @@ export function criarManequim(): Manequim {
     ombro.rotation.order = "YZX";
     mesh(new THREE.SphereGeometry(0.052, 12, 10), matCorpo, ombro);
     musculo("ombros", ombro, 0.065, [0, -0.01, 0], [1, 1, 1]);
-    capsula(0.04, 0.21, ombro, -0.15);
-    musculo("biceps", ombro, 0.04, [0, -0.12, 0.028], [1, 2.4, 0.9]);
-    musculo("triceps", ombro, 0.04, [0, -0.12, -0.028], [1, 2.4, 0.9]);
+    capsula(0.04, M.braco - 0.08, ombro, -M.braco / 2);
+    musculo("biceps", ombro, 0.04, [0, -0.115, 0.028], [1, 2.4, 0.9]);
+    musculo("triceps", ombro, 0.04, [0, -0.115, -0.028], [1, 2.4, 0.9]);
 
     const cotovelo = no(ombro, 0, -M.braco, 0);
     mesh(new THREE.SphereGeometry(0.038, 10, 8), matCorpo, cotovelo);
-    capsula(0.034, 0.18, cotovelo, -0.135);
+    capsula(0.034, M.antebraco - 0.07, cotovelo, -M.antebraco / 2);
     musculo("antebracos", cotovelo, 0.04, [0, -0.1, 0], [1, 2.3, 1]);
     sonda(cotovelo, 0.04);
 
-    const mao = no(cotovelo, 0, -M.antebraco - 0.02, 0);
+    const mao = no(cotovelo, 0, -(M.antebraco + M.palma), 0);
     mesh(new THREE.SphereGeometry(0.04, 10, 8), matCorpo, mao);
     sonda(mao, 0.04);
 
@@ -175,14 +194,14 @@ export function criarManequim(): Manequim {
 
     const joelho = no(quadril, 0, -M.coxa, 0);
     mesh(new THREE.SphereGeometry(0.056, 12, 10), matCorpo, joelho);
-    capsula(0.05, 0.31, joelho, -0.215);
+    capsula(0.05, M.canela - 0.1, joelho, -M.canela / 2);
     musculo("panturrilhas", joelho, 0.05, [0, -0.13, -0.036], [1, 2.4, 0.95]);
     sonda(joelho, 0.06);
 
     const pe = no(joelho, 0, -M.canela, 0);
-    mesh(new THREE.BoxGeometry(0.09, 0.06, 0.25), matCorpo, pe, 0, -0.04, 0.06);
-    sonda(no(pe, 0, -0.07, -0.05), 0.0);
-    sonda(no(pe, 0, -0.07, 0.17), 0.0);
+    mesh(new THREE.BoxGeometry(0.09, 0.07, 0.25), matCorpo, pe, 0, -M.pe + 0.035, 0.06);
+    sonda(no(pe, 0, -M.pe, -0.05), 0.0);
+    sonda(no(pe, 0, -M.pe, 0.17), 0.0);
 
     lados[chave] = { ombro, cotovelo, mao, quadril, joelho, pe };
   }
@@ -192,18 +211,24 @@ export function criarManequim(): Manequim {
   grupo.add(cenario);
   const grupoAderecos = new THREE.Group();
   cenario.add(grupoAderecos);
+  // Segue a raiz (pelve) para que o estofado do banco acompanhe o corpo mesmo com o corpo oculto.
+  const seguidor = new THREE.Group();
+  cenario.add(seguidor);
+  const chaoSimples = new THREE.Group();
+  cenario.add(chaoSimples);
+  const maos = { e: lados.e.mao as THREE.Object3D, d: lados.d.mao as THREE.Object3D };
 
   const disco = mesh(
     new THREE.CircleGeometry(0.95, 48),
     new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.05 }),
-    cenario,
+    chaoSimples,
   );
   disco.rotation.x = -Math.PI / 2;
   disco.position.y = 0.001;
   const anel = mesh(
     new THREE.RingGeometry(0.93, 0.95, 64),
     new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.14 }),
-    cenario,
+    chaoSimples,
   );
   anel.rotation.x = -Math.PI / 2;
   anel.position.y = 0.002;
@@ -272,14 +297,14 @@ export function criarManequim(): Manequim {
         }
         dinamicos.push({
           atualizar: () => {
-            posMundo(lados.e.mao, tmpA);
-            posMundo(lados.d.mao, tmpB);
+            posMundo(maos.e, tmpA);
+            posMundo(maos.d, tmpB);
             grupoBarra.position.addVectors(tmpA, tmpB).multiplyScalar(0.5);
           },
         });
       } else if (item === "halteres" || item === "halter") {
-        const alvos = item === "halter" ? [lados.e.mao] : [lados.e.mao, lados.d.mao];
-        for (const mao of alvos) {
+        const alvos = item === "halter" ? (["e"] as const) : (["e", "d"] as const);
+        for (const lado of alvos) {
           const g = new THREE.Group();
           grupoAderecos.add(g);
           temporarios.push(g);
@@ -292,7 +317,7 @@ export function criarManequim(): Manequim {
           }
           dinamicos.push({
             atualizar: () => {
-              posMundo(mao, tmpA);
+              posMundo(maos[lado], tmpA);
               g.position.copy(tmpA);
             },
           });
@@ -311,8 +336,8 @@ export function criarManequim(): Manequim {
         const cabo = cilindro(0.006, 1, matCabo, grupoAderecos);
         dinamicos.push({
           atualizar: () => {
-            posMundo(lados.e.mao, tmpA);
-            posMundo(lados.d.mao, tmpB);
+            posMundo(maos.e, tmpA);
+            posMundo(maos.d, tmpB);
             tmpA.add(tmpB).multiplyScalar(0.5);
             ligar(cabo, polia, tmpA);
           },
@@ -321,8 +346,8 @@ export function criarManequim(): Manequim {
         manopla.rotation.z = Math.PI / 2;
         dinamicos.push({
           atualizar: () => {
-            posMundo(lados.e.mao, tmpA);
-            posMundo(lados.d.mao, tmpB);
+            posMundo(maos.e, tmpA);
+            posMundo(maos.d, tmpB);
             manopla.position.addVectors(tmpA, tmpB).multiplyScalar(0.5);
           },
         });
@@ -354,8 +379,8 @@ export function criarManequim(): Manequim {
         const faixa = cilindro(0.007, 1, matCabo, grupoAderecos);
         dinamicos.push({
           atualizar: () => {
-            posMundo(lados.e.mao, tmpA);
-            posMundo(lados.d.mao, tmpB);
+            posMundo(maos.e, tmpA);
+            posMundo(maos.d, tmpB);
             ligar(faixa, tmpA, tmpB);
           },
         });
@@ -366,7 +391,7 @@ export function criarManequim(): Manequim {
         // Sentado: o estofado fica sob o quadril. Em ambos o poste desce até o chão.
         const pad = sentado
           ? caixa(0.32, 0.07, 0.42, matPlaca, grupoAderecos)
-          : caixa(0.32, 0.95, 0.07, matPlaca, raiz);
+          : caixa(0.32, 0.95, 0.07, matPlaca, seguidor);
         if (!sentado) pad.position.set(0, 0.28, ventral ? 0.15 : -0.15);
         const poste = cilindro(0.03, 1, matPlaca, grupoAderecos);
         dinamicos.push({
@@ -400,6 +425,12 @@ export function criarManequim(): Manequim {
     }
     aderecosAtivos = motion.aderecos;
     montarAderecos(aderecosAtivos);
+  };
+
+  const atualizarAderecos = (motion: Motion) => {
+    raiz.getWorldPosition(seguidor.position);
+    raiz.getWorldQuaternion(seguidor.quaternion);
+    for (const d of dinamicos) d.atualizar(motion);
   };
 
   const v = new THREE.Vector3();
@@ -443,13 +474,23 @@ export function criarManequim(): Manequim {
       raiz.position.y += p.salto - minimo;
       grupo.updateMatrixWorld(true);
     }
-    for (const d of dinamicos) d.atualizar(motion);
+    atualizarAderecos(motion);
   };
 
   return {
     grupo,
+    nos: { raiz, tronco, pescoco, e: lados.e, d: lados.d },
     preparar,
     aplicar,
+    ocultarCorpo() {
+      raiz.visible = false;
+      chaoSimples.visible = false;
+    },
+    definirMaos(e, d) {
+      maos.e = e;
+      maos.d = d;
+    },
+    atualizarAderecos,
     dispose() {
       for (const g of geometrias) g.dispose();
       for (const m of materiais) m.dispose();

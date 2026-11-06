@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { amostrarPose } from "@/lib/motions/pose";
 import type { Motion, Vista } from "@/lib/motions/tipos";
+import { carregarAtleta } from "./atleta";
 import { criarManequim, enquadramento } from "./manequim";
 import { carregarPiloto, liberarGrupo, PILOTOS, type AtorMotion } from "./piloto";
 
@@ -19,6 +20,9 @@ const FOV = 32;
 const LARGURA_UTIL = 2.5;
 const AZIMUTE_POR_VISTA: Record<Vista, number> = { frontal: 0, diagonal: 38, lateral: 90 };
 const POLAR = 83;
+// A vista pode ser girada em qualquer direção; o ângulo vertical fica entre "de cima" e "rente ao chão".
+const POLAR_MIN = 28;
+const POLAR_MAX = 100;
 
 const prefereMovimentoReduzido = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -65,7 +69,8 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     el.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    const piloto = Boolean(PILOTOS[motion.id]);
+    // Todo exercício usa o atleta: os pilotos com clipes prontos, os demais com a pose do manequim.
+    const piloto = true;
     scene.add(new THREE.HemisphereLight(0xe5efff, 0x303747, piloto ? 1.8 : 1.6));
     const sol = new THREE.DirectionalLight(0xfff4e8, 2.2);
     sol.position.set(-2, 4, 3);
@@ -116,10 +121,12 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
     controles.enableZoom = false;
     controles.enableDamping = true;
     controles.dampingFactor = 0.12;
-    controles.minPolarAngle = polar;
-    controles.maxPolarAngle = polar;
-    // Gira só na horizontal; o gesto vertical segue rolando a página (e o drawer).
-    canvas.style.touchAction = "pan-y";
+    controles.minPolarAngle = (POLAR_MIN * Math.PI) / 180;
+    controles.maxPolarAngle = (POLAR_MAX * Math.PI) / 180;
+    controles.rotateSpeed = 0.9;
+    // Todo gesto sobre a cena gira a vista (com "pan-y" o navegador tomava gestos diagonais para
+    // rolagem e cancelava o giro no celular). A página rola pelas áreas fora da cena.
+    canvas.style.touchAction = "none";
 
     const manequim = criarManequim();
     manequim.preparar(motion, cor);
@@ -208,7 +215,8 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
       },
     };
     if (piloto) {
-      void carregarPiloto(motion, cor)
+      const carregar = PILOTOS[motion.id] ? carregarPiloto : carregarAtleta;
+      void carregar(motion, cor)
         .then((novo) => {
           if (cancelado) {
             novo.dispose();
@@ -221,7 +229,7 @@ export default function VisualizadorMotion({ motion, cor }: Props) {
           ator = novo;
           scene.add(ator.grupo);
           cenario.visible = true;
-          el.dataset["renderizador"] = "piloto";
+          el.dataset["renderizador"] = PILOTOS[motion.id] ? "piloto" : "atleta";
           desenhar();
         })
         .catch(() => {

@@ -19,22 +19,34 @@ export interface AtorMotion {
 }
 
 // Cache only immutable bytes: each viewer owns its skeleton, mixer and GPU resources.
-let arquivos: Promise<[ArrayBuffer, unknown]> | undefined;
-async function obterArquivos() {
-  arquivos ??= Promise.all([
-    fetch("/motions/atleta.glb", { signal: AbortSignal.timeout(12_000) }).then((r) => {
+let modelo: Promise<ArrayBuffer> | undefined;
+let clipes: Promise<unknown> | undefined;
+
+/** Bytes do personagem; compartilhado entre os pilotos (clipes prontos) e o retarget em tempo real. */
+export function obterModelo() {
+  modelo ??= fetch("/motions/atleta.glb", { signal: AbortSignal.timeout(12_000) })
+    .then((r) => {
       if (!r.ok) throw new Error("Personagem indisponível");
       return r.arrayBuffer();
-    }),
-    fetch("/motions/clips.json", { signal: AbortSignal.timeout(12_000) }).then((r) => {
+    })
+    .catch((erro) => {
+      modelo = undefined;
+      throw erro;
+    });
+  return modelo;
+}
+
+function obterClipes() {
+  clipes ??= fetch("/motions/clips.json", { signal: AbortSignal.timeout(12_000) })
+    .then((r) => {
       if (!r.ok) throw new Error("Animações indisponíveis");
       return r.json() as Promise<unknown>;
-    }),
-  ]).catch((erro) => {
-    arquivos = undefined;
-    throw erro;
-  });
-  return arquivos;
+    })
+    .catch((erro) => {
+      clipes = undefined;
+      throw erro;
+    });
+  return clipes;
 }
 
 export function liberarGrupo(grupo: THREE.Object3D) {
@@ -221,7 +233,7 @@ function criarEquipamento(grupo: THREE.Group, personagem: THREE.Object3D, tipo: 
 export async function carregarPiloto(motion: Motion, cor: string): Promise<AtorMotion> {
   const config = PILOTOS[motion.id];
   if (!config) throw new Error("Exercício fora do piloto");
-  const [bytes, dados] = await obterArquivos();
+  const [bytes, dados] = await Promise.all([obterModelo(), obterClipes()]);
   let personagem: THREE.Group | undefined;
   let grupo: THREE.Group | undefined;
   try {
@@ -258,7 +270,7 @@ export async function carregarPiloto(motion: Motion, cor: string): Promise<AtorM
       },
     };
   } catch (erro) {
-    arquivos = undefined;
+    modelo = clipes = undefined;
     if (grupo) liberarGrupo(grupo);
     else if (personagem) liberarGrupo(personagem);
     throw erro;

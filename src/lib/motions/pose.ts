@@ -12,7 +12,7 @@ const LADO_NEUTRO: LadoPose = {
 };
 
 /** Altura do quadril de pé: coxa + canela + tornozelo (metros). */
-export const ALTURA_QUADRIL_EM_PE = 0.93;
+export const ALTURA_QUADRIL_EM_PE = 0.972;
 
 export const POSE_NEUTRA: Pose = {
   raizY: ALTURA_QUADRIL_EM_PE,
