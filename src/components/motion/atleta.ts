@@ -33,6 +33,10 @@ const ADERECOS_DE_PEGADA = new Set([
   "bastao",
 ]);
 
+const BARRAS = new Set(["barra", "bastao", "polia-alta", "polia-baixa"]);
+/** Distância mínima (m) entre o ponto de pegada e a superfície do corpo. */
+const FOLGA_ADERECO = 0.03;
+
 const OSSOS_OBRIGATORIOS = [
   "pelvis",
   "spine_01",
@@ -59,7 +63,12 @@ interface Repouso {
   wp: THREE.Vector3;
 }
 
-export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorMotion> {
+export interface AtorAtleta extends AtorMotion {
+  /** Quanto (m) os pontos de pegada dos adereços entram no corpo, na pose atual. */
+  penetracao(): number;
+}
+
+export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorAtleta> {
   const bytes = await obterModelo();
   const personagem = (await new GLTFLoader().parseAsync(bytes.slice(0), "")).scene;
   let manequim: Manequim | undefined;
@@ -98,9 +107,10 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
     const maos = {} as Record<"e" | "d", THREE.Object3D>;
     for (const [s, chave] of LADOS) {
       const palma = new THREE.Object3D();
-      palma.position.set(0, 0.07, 0.018);
+      palma.position.set(0, 0.07, 0);
       osso(`hand_${s}`).add(palma);
       sondas.push({ no: palma, raio: 0.045 });
+      palma.name = `palma_${s}`;
       maos[chave] = palma;
       sonda(
         osso(`foot_${s}`),
@@ -130,7 +140,8 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
     manequim = criarManequim();
     manequim.preparar(motion, cor);
     manequim.ocultarCorpo();
-    manequim.definirMaos(maos.e, maos.d);
+    // Na mão do atleta o antebraço aponta pelo eixo +y local (do punho para os dedos).
+    manequim.definirMaos(maos.e, maos.d, new THREE.Vector3(0, 1, 0));
     manequim.grupo.traverse((n) => {
       if (n instanceof THREE.Mesh) n.castShadow = true;
     });
@@ -141,6 +152,17 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
     const nos = mq.nos;
 
     const comPegada = motion.aderecos.some((a) => ADERECOS_DE_PEGADA.has(a));
+    const comBarra = motion.aderecos.some((a) => BARRAS.has(a));
+    const comHalteres = motion.aderecos.some((a) => a === "halteres" || a === "halter");
+    const topoCabeca = new THREE.Object3D();
+    topoCabeca.position.copy(
+      osso("Head").worldToLocal(
+        rep("Head")
+          .wp.clone()
+          .add(new THREE.Vector3(0, 0.17, 0)),
+      ),
+    );
+    osso("Head").add(topoCabeca);
     const soUmaMao = motion.aderecos.length > 0 && motion.aderecos.every((a) => a === "halter");
     const raizAtleta = osso("pelvis").parent!;
     const deslocamentoPelve = rep("pelvis")
@@ -154,6 +176,7 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
     const q2 = new THREE.Quaternion();
     const q3 = new THREE.Quaternion();
     const q4 = new THREE.Quaternion();
+    const qMeia = new THREE.Quaternion();
     const qRaiz = new THREE.Quaternion();
     const qTronco = new THREE.Quaternion();
     const identidade = new THREE.Quaternion();
@@ -208,6 +231,192 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
         }
     };
 
+    // Contorno aproximado do corpo (elipses ao longo de segmentos) para os adereços não o atravessarem.
+    interface Segmento {
+      a: THREE.Vector3;
+      b: THREE.Vector3;
+      meiaLargura: number;
+      meiaProfundidade: number;
+      tronco: boolean;
+    }
+    const segmento = (
+      meiaLargura: number,
+      meiaProfundidade: number,
+      tronco: boolean,
+    ): Segmento => ({
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      meiaLargura,
+      meiaProfundidade,
+      tronco,
+    });
+    const coxas = segmento(0.19, 0.095, false);
+    const canelas = segmento(0.16, 0.075, false);
+    const pelvePeca = segmento(0.18, 0.125, false);
+    const peito = segmento(0.19, 0.13, true);
+    const cabeca = segmento(0.105, 0.115, true);
+    const corpo = [coxas, canelas, pelvePeca, peito, cabeca];
+    const eixoX = new THREE.Vector3();
+    const eixoU = new THREE.Vector3();
+    const eixoZ = new THREE.Vector3();
+    const rel = new THREE.Vector3();
+    const medio = (nomeL: string, nomeR: string, alvo: THREE.Vector3) => {
+      osso(nomeL).getWorldPosition(alvo);
+      osso(nomeR).getWorldPosition(v3);
+      return alvo.add(v3).multiplyScalar(0.5);
+    };
+    const atualizarCorpo = () => {
+      cena.updateMatrixWorld(true);
+      const quadril = medio("thigh_l", "thigh_r", coxas.b);
+      pelvePeca.a.copy(quadril);
+      medio("calf_l", "calf_r", coxas.a);
+      canelas.b.copy(coxas.a);
+      medio("foot_l", "foot_r", canelas.a);
+      osso("spine_01").getWorldPosition(pelvePeca.b);
+      peito.a.copy(pelvePeca.b);
+      osso("neck_01").getWorldPosition(peito.b);
+      cabeca.a.copy(peito.b);
+      topoCabeca.getWorldPosition(cabeca.b);
+    };
+    /**
+     * Empurra `ponto` para fora do corpo (com folga `folga`) e devolve o deslocamento aplicado.
+     * Com `soFrente`, o ponto só anda no eixo frente-trás (uma barra não pode deslizar de lado).
+     */
+    const empurrar = (
+      ponto: THREE.Vector3,
+      folga: number,
+      soFrente: boolean,
+      saida: THREE.Vector3,
+    ) => {
+      saida.set(0, 0, 0);
+      for (const sg of corpo) {
+        eixoU.copy(sg.b).sub(sg.a);
+        const comprimento = eixoU.length();
+        if (comprimento < 1e-6) continue;
+        eixoU.divideScalar(comprimento);
+        const t = rel.copy(ponto).add(saida).sub(sg.a).dot(eixoU) / comprimento;
+        if (t < 0 || t > 1) continue;
+        const q = sg.tronco ? qTronco : qRaiz;
+        eixoX.set(1, 0, 0).applyQuaternion(q);
+        eixoX.addScaledVector(eixoU, -eixoX.dot(eixoU)).normalize();
+        eixoZ.crossVectors(eixoX, eixoU).normalize();
+        rel
+          .copy(ponto)
+          .add(saida)
+          .sub(sg.a)
+          .addScaledVector(eixoU, -t * comprimento);
+        const dx = rel.dot(eixoX);
+        const dz = rel.dot(eixoZ);
+        const ax = sg.meiaLargura + folga;
+        const az = sg.meiaProfundidade + folga;
+        const e = (dx / ax) ** 2 + (dz / az) ** 2;
+        if (e >= 1) continue;
+        if (soFrente) {
+          const alvoZ = (dz < 0 ? -1 : 1) * az * Math.sqrt(Math.max(0, 1 - (dx / ax) ** 2));
+          saida.addScaledVector(eixoZ, alvoZ - dz);
+        } else if (e < 1e-8) {
+          saida.addScaledVector(eixoZ, az - dz);
+        } else {
+          const k = 1 / Math.sqrt(e) - 1;
+          saida.addScaledVector(eixoX, dx * k).addScaledVector(eixoZ, dz * k);
+        }
+      }
+      return saida;
+    };
+
+    const palmaE = new THREE.Vector3();
+    const palmaD = new THREE.Vector3();
+    const medioPalmas = new THREE.Vector3();
+    const deslocE = new THREE.Vector3();
+    const deslocD = new THREE.Vector3();
+    const punho = new THREE.Vector3();
+    const juntaCotovelo = new THREE.Vector3();
+    const polo = new THREE.Vector3();
+    const dirIK = new THREE.Vector3();
+    const perp = new THREE.Vector3();
+
+    /** Leva o punho ao alvo com IK de dois ossos, mantendo o plano de flexão atual do cotovelo. */
+    const alcancar = (lado: string, alvo: THREE.Vector3) => {
+      const braco = osso(`upperarm_${lado}`);
+      braco.getWorldPosition(v1);
+      osso(`lowerarm_${lado}`).getWorldPosition(polo);
+      dirIK.copy(alvo).sub(v1);
+      const distancia = THREE.MathUtils.clamp(
+        dirIK.length(),
+        Math.abs(comprimentoBraco - comprimentoAntebraco) + 1e-4,
+        comprimentoBraco + comprimentoAntebraco - 1e-4,
+      );
+      dirIK.normalize();
+      const ao =
+        (comprimentoBraco ** 2 - comprimentoAntebraco ** 2 + distancia ** 2) / (2 * distancia);
+      perp.copy(polo).sub(v1);
+      perp.addScaledVector(dirIK, -perp.dot(dirIK));
+      if (perp.lengthSq() < 1e-8) perp.set(0, 0, -1);
+      perp.normalize();
+      juntaCotovelo
+        .copy(v1)
+        .addScaledVector(dirIK, ao)
+        .addScaledVector(perp, Math.sqrt(Math.max(0, comprimentoBraco ** 2 - ao ** 2)));
+      mirar(`upperarm_${lado}`, `lowerarm_${lado}`, juntaCotovelo);
+      mirar(`lowerarm_${lado}`, `hand_${lado}`, alvo);
+    };
+
+    /** Calcula quanto a barra (ponto médio das mãos) ou cada haltere precisa sair do corpo. */
+    const medirInvasao = (folga: number) => {
+      atualizarCorpo();
+      maos.e.getWorldPosition(palmaE);
+      maos.d.getWorldPosition(palmaD);
+      deslocE.set(0, 0, 0);
+      deslocD.set(0, 0, 0);
+      if (comBarra) {
+        medioPalmas.copy(palmaE).add(palmaD).multiplyScalar(0.5);
+        empurrar(medioPalmas, folga, true, deslocE);
+        deslocD.copy(deslocE);
+      } else if (comHalteres) {
+        empurrar(palmaE, folga, false, deslocE);
+        if (!soUmaMao) empurrar(palmaD, folga, false, deslocD);
+      }
+    };
+    /** Afasta os adereços do corpo: barra pelo ponto médio das mãos, halteres mão a mão. */
+    const evitarCorpo = (folga: number) => {
+      medirInvasao(folga);
+      for (const [s, desl] of [
+        ["l", deslocE],
+        ["r", deslocD],
+      ] as const) {
+        if (desl.lengthSq() < 1e-8) continue;
+        osso(`hand_${s}`).getWorldPosition(punho);
+        alcancar(s, punho.add(desl));
+      }
+    };
+
+    /** Gira o punho para que a linha dos nós dos dedos fique paralela ao cabo do adereço. */
+    const alinharMao = (lado: string, chave: "e" | "d") => {
+      if (!comPegada || (soUmaMao && chave === "d")) return;
+      const mao = osso(`hand_${lado}`);
+      const antebraco = osso(`lowerarm_${lado}`);
+      antebraco.getWorldPosition(v1);
+      mao.getWorldPosition(v2);
+      const f = v2.sub(v1).normalize().clone();
+      nos.tronco.getWorldQuaternion(q1);
+      const lateral = new THREE.Vector3(1, 0, 0).applyQuaternion(q1);
+      const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(q1);
+      let cabo = comBarra ? lateral : motion.neutra ? frente : lateral;
+      if (Math.abs(cabo.dot(f)) > 0.75) cabo = cabo === frente ? lateral : frente;
+      cabo.addScaledVector(f, -cabo.dot(f)).normalize();
+      mao.getWorldQuaternion(q2);
+      const zAtual = new THREE.Vector3(0, 0, 1).applyQuaternion(q2);
+      zAtual.addScaledVector(f, -zAtual.dot(f)).normalize();
+      if (zAtual.dot(cabo) < 0) cabo.negate();
+      q3.setFromUnitVectors(zAtual, cabo);
+      // Metade da torção no antebraço e metade na mão, para não "torcer o doce" no punho.
+      qMeia.copy(identidade).slerp(q3, 0.5);
+      antebraco.getWorldQuaternion(q1);
+      girarMundo(`lowerarm_${lado}`, q2.copy(qMeia).multiply(q1));
+      mao.getWorldQuaternion(q1);
+      girarMundo(`hand_${lado}`, q2.copy(qMeia).multiply(q1));
+    };
+
     const amostrar = (tempo: number) => {
       const pose = amostrarPose(motion, tempo);
       mq.aplicar(pose, motion);
@@ -255,8 +464,13 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
         alvoPunho.copy(alvoCotovelo).addScaledVector(dirAntebraco, comprimentoAntebraco);
         mirar(`upperarm_${s}`, `lowerarm_${s}`, alvoCotovelo);
         mirar(`lowerarm_${s}`, `hand_${s}`, alvoPunho);
-        const grip = comPegada && (!soUmaMao || chave === "e") ? 70 : 15;
-        curvarDedos(s, grip);
+      }
+      if (comPegada) {
+        evitarCorpo(FOLGA_ADERECO);
+        for (const [s, chave] of LADOS) alinharMao(s, chave);
+      }
+      for (const [s, chave] of LADOS) {
+        curvarDedos(s, comPegada && (!soUmaMao || chave === "e") ? 70 : 15);
       }
 
       // Em apoio no chão, o corpo (e não o manequim) é quem encosta: assenta pelos pontos do atleta.
@@ -280,6 +494,10 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorM
       grupo: cena,
       duracao: motion.duracao,
       amostrar,
+      penetracao() {
+        medirInvasao(0.01);
+        return Math.max(deslocE.length(), deslocD.length());
+      },
       dispose() {
         mq.dispose();
         liberarGrupo(cena);

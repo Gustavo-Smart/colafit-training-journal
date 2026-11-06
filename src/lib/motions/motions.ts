@@ -19,6 +19,7 @@ interface Definicao {
   pes?: Motion["pes"];
   vista?: Motion["vista"];
   alto?: boolean;
+  neutra?: boolean;
   amostrar: Motion["amostrar"];
   dica: string;
 }
@@ -108,6 +109,7 @@ const supinoInclinadoHalteres = variante(supinoInclinado, {
 
 const crucifixo = criar({
   id: "crucifixo",
+  neutra: true,
   rotulo: "Crucifixo",
   grupo: "Peito",
   primarios: ["peitoral"],
@@ -266,6 +268,7 @@ const remadaCurvada = criar({
 
 const remadaUnilateral = criar({
   id: "remada-unilateral",
+  neutra: true,
   rotulo: "Remada unilateral",
   grupo: "Costas",
   primarios: ["dorsal"],
@@ -494,6 +497,7 @@ const roscaAlternada = criar({
 
 const roscaMartelo = variante(roscaAlternada, {
   id: "rosca-martelo",
+  neutra: true,
   rotulo: "Rosca martelo",
   duracao: 3.2,
   vista: "lateral",
@@ -598,6 +602,7 @@ const tricepsFrances = criar({
 
 const tricepsCoice = criar({
   id: "triceps-coice",
+  neutra: true,
   rotulo: "Tríceps coice",
   grupo: "Tríceps",
   primarios: ["triceps"],
@@ -671,6 +676,7 @@ const agachamentoBarra = criar({
 
 const agachamentoHalteres = variante(agachamento, {
   id: "agachamento-halteres",
+  neutra: true,
   rotulo: "Agachamento com halteres",
   aderecos: ["halteres"],
   amostrar: vaivem(

@@ -12,6 +12,8 @@ const M = {
   tronco: 0.549,
   ombroY: 0.484,
   ombroX: 0.212,
+  /** O ombro do atleta fica levemente atrás do plano dos quadris. */
+  ombroZ: -0.029,
   braco: 0.251,
   antebraco: 0.243,
   /** Distância do punho ao ponto de pegada (palma). */
@@ -47,8 +49,11 @@ export interface Manequim {
   aplicar(pose: Pose, motion: Motion): void;
   /** Esconde o corpo e o chão do manequim, mantendo adereços e esqueleto (outro corpo assume). */
   ocultarCorpo(): void;
-  /** Faz os adereços seguirem estes pontos (palmas de outro corpo) em vez das mãos do manequim. */
-  definirMaos(e: THREE.Object3D, d: THREE.Object3D): void;
+  /**
+   * Faz os adereços seguirem estes pontos (palmas de outro corpo) em vez das mãos do manequim.
+   * `eixoAntebraco` é o eixo local do ponto que aponta do cotovelo para a mão.
+   */
+  definirMaos(e: THREE.Object3D, d: THREE.Object3D, eixoAntebraco?: THREE.Vector3): void;
   /** Reposiciona os adereços a partir da pose atual do manequim e das mãos definidas. */
   atualizarAderecos(motion: Motion): void;
   dispose(): void;
@@ -168,7 +173,7 @@ export function criarManequim(): Manequim {
     ["e", 1],
     ["d", -1],
   ] as const) {
-    const ombro = no(tronco, sinal * M.ombroX, M.ombroY, 0);
+    const ombro = no(tronco, sinal * M.ombroX, M.ombroY, M.ombroZ);
     ombro.rotation.order = "YZX";
     mesh(new THREE.SphereGeometry(0.052, 12, 10), matCorpo, ombro);
     musculo("ombros", ombro, 0.065, [0, -0.01, 0], [1, 1, 1]);
@@ -217,6 +222,8 @@ export function criarManequim(): Manequim {
   const chaoSimples = new THREE.Group();
   cenario.add(chaoSimples);
   const maos = { e: lados.e.mao as THREE.Object3D, d: lados.d.mao as THREE.Object3D };
+  // Nas mãos do manequim o antebraço desce pelo eixo −y local.
+  const eixoAnte = new THREE.Vector3(0, -1, 0);
 
   const disco = mesh(
     new THREE.CircleGeometry(0.95, 48),
@@ -278,6 +285,10 @@ export function criarManequim(): Manequim {
     materiais.push(matPlaca, matCabo);
     const tmpA = new THREE.Vector3();
     const tmpB = new THREE.Vector3();
+    const qAux = new THREE.Quaternion();
+    const dirAnte = new THREE.Vector3();
+    const eixoCorpo = new THREE.Vector3();
+    const EIXO_X = new THREE.Vector3(1, 0, 0);
 
     for (const item of lista) {
       if (item === "barra" || item === "bastao") {
@@ -316,9 +327,20 @@ export function criarManequim(): Manequim {
             p.position.x = s * 0.08;
           }
           dinamicos.push({
-            atualizar: () => {
+            atualizar: (motion) => {
               posMundo(maos[lado], tmpA);
               g.position.copy(tmpA);
+              // O cabo atravessa a mão: perpendicular ao antebraço, no eixo lateral do tronco
+              // (ou frente-trás na pegada neutra), trocando de eixo se o antebraço o acompanhar.
+              maos[lado].getWorldQuaternion(qAux);
+              dirAnte.copy(eixoAnte).applyQuaternion(qAux).normalize();
+              tronco.getWorldQuaternion(qAux);
+              const lateral = eixoCorpo.set(1, 0, 0).applyQuaternion(qAux).clone();
+              const frente = eixoCorpo.set(0, 0, 1).applyQuaternion(qAux).clone();
+              let cabo = motion.neutra ? frente : lateral;
+              if (Math.abs(cabo.dot(dirAnte)) > 0.75) cabo = cabo === frente ? lateral : frente;
+              cabo.addScaledVector(dirAnte, -cabo.dot(dirAnte)).normalize();
+              g.quaternion.setFromUnitVectors(EIXO_X, cabo);
             },
           });
         }
@@ -398,7 +420,7 @@ export function criarManequim(): Manequim {
           atualizar: () => {
             if (sentado) {
               posMundo(raiz, tmpA);
-              pad.position.set(0, tmpA.y - 0.15, tmpA.z - 0.02);
+              pad.position.set(0, tmpA.y - 0.17, tmpA.z - 0.02);
             }
             posMundo(pad, tmpA);
             tmpB.set(tmpA.x, 0, tmpA.z);
@@ -486,9 +508,10 @@ export function criarManequim(): Manequim {
       raiz.visible = false;
       chaoSimples.visible = false;
     },
-    definirMaos(e, d) {
+    definirMaos(e, d, eixoAntebraco) {
       maos.e = e;
       maos.d = d;
+      if (eixoAntebraco) eixoAnte.copy(eixoAntebraco);
     },
     atualizarAderecos,
     dispose() {

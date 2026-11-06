@@ -67,6 +67,24 @@ describe("atleta animado pela pose do catálogo", () => {
     },
   );
 
+  const COM_PEGADA = MOTIONS.filter((m) =>
+    m.aderecos.some((a) =>
+      ["barra", "bastao", "halteres", "halter", "polia-alta", "polia-baixa"].includes(a),
+    ),
+  );
+  it.each(COM_PEGADA.map((m) => [m.id, m] as const))(
+    "%s: barra e halteres não entram no corpo nem na cabeça",
+    async (_id, motion) => {
+      simularFetch();
+      const ator = await carregarAtleta(motion, "#f59e0b");
+      for (let i = 0; i < 12; i++) {
+        ator.amostrar((i / 12) * motion.duracao);
+        expect(ator.penetracao(), `${motion.id} fase ${i}/12`).toBeLessThan(0.015);
+      }
+      ator.dispose();
+    },
+  );
+
   it("agacha de verdade: a pelve desce e o tronco inclina com o agachamento", async () => {
     simularFetch();
     const motion = MOTIONS.find((m) => m.id === "agachamento-halteres")!;

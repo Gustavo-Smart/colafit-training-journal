@@ -116,6 +116,8 @@ export interface Motion {
   vista: Vista;
   /** Enquadra uma cena mais alta (barras, polias, saltos, braços acima da cabeça). */
   alto?: boolean;
+  /** Pegada neutra nos halteres (cabo na direção frente-trás, palmas voltadas uma para a outra). */
+  neutra?: boolean;
   /** Pose para o instante `fase` (0 a 1) de uma repetição; fase 0 e 1 coincidem. */
   amostrar: (fase: number) => Pose;
   dica: string;
