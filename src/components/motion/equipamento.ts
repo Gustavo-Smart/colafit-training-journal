@@ -16,8 +16,10 @@ import { PONTOS, type Estado, type Montagem, type Peca } from "@/lib/motions/mon
  * encosto. A referência das costas é `ref.pelve + raizQ·(0, DESLOC_COSTAS, 0)`, isto é, um ponto
  * do tronco acima da pelve. Assento e encosto são posicionados só por `ref.pelve`, `ref.raizQ` e
  * deslocamentos fixos, então quem monta o `Contato` pode usar `folga = FOLGA_ASSENTO` ou
- * `FOLGA_ENCOSTO` e o corpo fica encostado. `ref` deve ser a pose de referência do corpo (a de
- * repouso do exercício), não a pose animada quadro a quadro.
+ * `FOLGA_ENCOSTO` e o corpo fica encostado. `atleta.ts` passa em `ref` a pelve do quadro atual
+ * (já assentada) e a rotação da raiz, antes de resolver os contatos. Nos exercícios de máquina do
+ * piloto a Pose não mexe a pelve, então `ref` fica constante e a máquina parada; numa máquina cuja
+ * Pose mexa a pelve, assento e encosto acompanhariam o corpo (pendência da etapa 2).
  */
 
 /** Afastamento (m) entre o osso da pelve e a superfície do assento, ao longo da normal. */

@@ -3,6 +3,7 @@ import path from "node:path";
 import * as THREE from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PECA_CHAO, type Estado, type Montagem } from "@/lib/motions/montagem";
+import { MONTAGENS } from "@/lib/motions/montagens";
 import { MOTIONS } from "@/lib/motions/motions";
 import type { Motion } from "@/lib/motions/tipos";
 import { carregarAtleta } from "./atleta";
@@ -167,6 +168,35 @@ describe("contatos do atleta com equipamento fixo", () => {
     ator.amostrar(0);
     expect(erroDe(ator, "quadril")).toBeLessThan(1e-6);
     expect(erroDe(ator, "costas")).toBeLessThan(1e-6);
+    ator.dispose();
+  });
+
+  it("rejeita no carregamento o quadril de uma polia sem assento", async () => {
+    const comPolia = (assento: boolean): Motion => ({
+      ...MOTIONS.find((m) => m.id === "remada-curvada")!,
+      montagem: {
+        pecas: [{ id: "polia", tipo: "polia", alta: true, abertura: ABERTURA, assento }],
+        trajetoria: () => ({ "polia.y": 1.2, "polia.z": 0.5 }),
+        contatos: [{ parte: "quadril", peca: "polia", ponto: "quadril", tipo: "apoio" }],
+      },
+    });
+    simularFetch();
+    await expect(carregarAtleta(comPolia(false), "#f59e0b")).rejects.toThrow(/ponto/i);
+    // Com assento o mesmo contato carrega e amostra sem lançar.
+    simularFetch();
+    const ator = await carregarAtleta(comPolia(true), "#f59e0b");
+    expect(() => ator.amostrar(0)).not.toThrow();
+    ator.dispose();
+  });
+
+  it.each(Object.keys(MONTAGENS))("a montagem de %s carrega e amostra sem lançar", async (id) => {
+    const motion = MOTIONS.find((m) => m.id === id);
+    expect(motion, `${id} fora do catálogo`).toBeDefined();
+    expect(motion!.montagem).toBe(MONTAGENS[id]);
+    simularFetch();
+    const ator = await carregarAtleta(motion!, "#f59e0b");
+    expect(() => ator.amostrar(0)).not.toThrow();
+    expect(ator.erroContatos()).toHaveLength(MONTAGENS[id]!.contatos.length);
     ator.dispose();
   });
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { validarMontagem } from "@/lib/motions/montagem";
+import { PECA_CHAO, validarMontagem } from "@/lib/motions/montagem";
 import { amostrarPose } from "@/lib/motions/pose";
 import type { Motion } from "@/lib/motions/tipos";
 import { resolverContatos, type ContextoContatos, type ErroContato } from "./contatos";
@@ -67,7 +67,11 @@ interface Repouso {
 }
 
 export interface AtorAtleta extends AtorMotion {
-  /** Quanto (m) os pontos de pegada dos adereços entram no corpo, na pose atual. */
+  /**
+   * Quanto (m) os pontos de pegada dos adereços entram no corpo, na pose atual. Só mede barra,
+   * halteres e polias, a partir de `motion.aderecos`; máquinas (leg press, extensora) não têm
+   * geometria de colisão e dão sempre 0 (pendência da etapa 2).
+   */
   penetracao(): number;
   /** Erro (m) de cada contato da montagem no último `amostrar`; vazio sem `montagem`. */
   erroContatos(): readonly ErroContato[];
@@ -179,6 +183,11 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
     if (montagem) {
       equipamento = criarEquipamento(montagem);
       grupo.add(equipamento.grupo);
+      // `validarMontagem` só conhece os pontos por tipo de peça; os que dependem das opções da
+      // peça (ex.: `quadril` só em polia com assento) falham aqui, no carregamento, e não a cada
+      // quadro dentro de `amostrar`.
+      for (const c of montagem.contatos)
+        if (c.peca !== PECA_CHAO) equipamento.ponto(c.peca, c.ponto);
     }
     const equip = equipamento;
     const cena = grupo;

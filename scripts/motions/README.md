@@ -35,13 +35,13 @@ Uma `montagem` (tipo `Montagem` em `src/lib/motions/montagem.ts`) descreve o equ
 
 - `pecas`: equipamento fixo no mundo (`barra`, `polia`, `leg-press`, `cadeira-extensora`);
 - `trajetoria(fase)`: valor das grandezas móveis das peças ao longo de uma repetição (`barra.y`, `lp.avanco` em metros, `ext.alavanca` em graus);
-- `contatos`: o que cada parte do corpo toca (peça, ponto, tipo `pegada` ou `apoio` e, nas mãos, `pronada`, `supinada` ou `neutra`).
+- `contatos`: o que cada parte do corpo toca (peça, ponto, tipo `pegada` ou `apoio` e, nas mãos, `pronada`, `supinada` ou `neutra`). `pegada` é o tipo das mãos; `apoio` é o dos pés, tornozelos, quadril e costas.
 
 A `Pose` continua mandando em pelve e tronco. Os contatos resolvem braços e pernas por IK em tempo real (`src/components/motion/ik.ts`, `pegada.ts`, `contatos.ts`) e `equipamento.ts` desenha as peças.
 
 ### Como declarar
 
-Adicionar uma entrada em `MONTAGENS` (`src/lib/motions/montagens.ts`) com o id do exercício; `motions.ts` a anexa ao catálogo. Use `trajetoriaPorQuadros` para trajetórias cíclicas (fases estritamente crescentes e as mesmas chaves em todos os quadros). `validarMontagem` recusa peças duplicadas, pontos que a peça não oferece e grandezas ausentes em fase 0. Pontos por peça: `barra` (`maoE`, `maoD`), `polia` (mãos e `quadril`), `leg-press` (`peE`, `peD`, `quadril`, `costas`) e `cadeira-extensora` (`tornozeloE`, `tornozeloD`, `quadril`, `costas`).
+Adicionar uma entrada em `MONTAGENS` (`src/lib/motions/montagens.ts`) com o id do exercício; `motions.ts` a anexa ao catálogo. Use `trajetoriaPorQuadros` para trajetórias cíclicas (fases estritamente crescentes e as mesmas chaves em todos os quadros). `validarMontagem` recusa peças duplicadas, pontos que a peça não oferece e grandezas ausentes em fase 0. Pontos por peça: `barra` (`maoE`, `maoD`), `polia` (`maoE`, `maoD` e, só com `assento: true`, `quadril`), `leg-press` (`peE`, `peD`, `quadril`, `costas`) e `cadeira-extensora` (`tornozeloE`, `tornozeloD`, `quadril`, `costas`).
 
 ### O que cada `ParteContato` mede
 
@@ -51,11 +51,11 @@ Lado E = osso `_l` (+x do corpo); lado D = osso `_r`.
 - `peE`/`peD`: distância da sola ao ponto da plataforma, com a sola alinhada à normal do ponto;
 - `tornozeloE`/`tornozeloD`: distância do osso do pé a `ponto + normal · folga`. O ponto é o centro do rolo; na extensora a folga é 0,09 m (raio do rolo mais meia espessura do tornozelo);
 - `quadril`/`costas`: só verificação. Mede |afastamento da pelve ao ponto, ao longo da normal, menos a folga|; sem `folga` no contato valem `FOLGA_ASSENTO` e `FOLGA_ENCOSTO` (0,10 m, em `equipamento.ts`);
-- `PECA_CHAO` (`"chao"`, ponto `"plano"`): altura da sola em relação ao piso.
+- `PECA_CHAO` (`"chao"`, ponto `"plano"`): altura em relação ao piso do ponto do corpo que a parte indica: palma (`maoE`/`maoD`), sola (`peE`/`peD`), osso do pé (`tornozeloE`/`tornozeloD`) ou pelve (`quadril`/`costas`).
 
 ### Tolerâncias e calibração
 
-Os testes aceitam 1 cm de erro em mãos, solas e tornozelos, 3 cm em quadril, costas e chão, e 1,5 cm de penetração máxima (`ator.penetracao()`). As tolerâncias nunca se afrouxam: se um teste falha, ajuste a geometria ou a trajetória.
+Os testes aceitam 1 cm de erro em mãos, solas e tornozelos, 3 cm em quadril, costas e chão, e 1,5 cm de penetração máxima (`ator.penetracao()`). O limite de penetração só é verificado para barra, halteres e polias (pontos de pegada dos adereços contra o contorno do corpo); máquinas (leg press, extensora) não têm verificação automática de penetração, pendência da etapa 2. As tolerâncias nunca se afrouxam: se um teste falha, ajuste a geometria ou a trajetória.
 
 Para calibrar um exercício, capture as posições de mundo de palmas, solas e tornozelos do caminho legado (atleta real, uma amostra por fase), regularize-as em primitivas simples (barra em linha reta, plataforma em trilho, alavanca girando em torno do joelho) e escreva os quadros da trajetória a partir delas. A primeira versão deve reproduzir o movimento antigo; os refinamentos vêm depois, com os testes verdes.
 
