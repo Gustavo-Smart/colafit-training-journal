@@ -158,6 +158,13 @@ describe("aplicarPegada", () => {
     const torcaoMao = (2 * Math.atan2(Math.abs(p), Math.abs(delta.w))) / GRAU;
     expect(giroAntebraco).toBeGreaterThan(20);
     expect(Math.abs(torcaoMao - giroAntebraco)).toBeLessThan(2);
+    // Sentido anatômico: da palma para baixo à palma para cima, o antebraço esquerdo supina
+    // girando em −f (o polegar sai de dentro, passa por cima e vai para fora): cerca de −90°.
+    const giro = depois.clone().multiply(antes.clone().invert());
+    const sinalGiro = Math.sign(f.dot(new THREE.Vector3(giro.x, giro.y, giro.z)) * giro.w);
+    expect(sinalGiro).toBe(-1);
+    expect(giroAntebraco).toBeGreaterThan(80);
+    expect(giroAntebraco).toBeLessThan(100);
   });
 
   it("curva os dedos para o lado da palma e leva o polegar para fora do cabo", async () => {
@@ -207,23 +214,72 @@ describe("aplicarPegada", () => {
     expect(mundo(a.osso("thumb_04_leaf_r")).distanceTo(polegar)).toBeLessThan(1e-6);
   });
 
+  it("usa o repouso fornecido em vez da pose em que encontra os ossos", async () => {
+    // Referência: personagem recém-carregado, em repouso.
+    const ref = await carregar();
+    apontarAntebraco(ref, "l", Z);
+    aplicarPegada({
+      personagem: ref.cena,
+      lado: "l",
+      eixo: X,
+      tipo: "pronada",
+      raio: 0.014,
+      referencia: Y,
+    });
+    ref.cena.updateMatrixWorld(true);
+
+    // Mesmo personagem, mas a mão, um dedo e o polegar já estão fora do repouso na 1ª chamada.
+    const a = await carregar();
+    const giro = new THREE.Quaternion().setFromAxisAngle(X, 0.7);
+    for (const nome of ["hand_l", "index_01_l", "thumb_01_l"])
+      a.osso(nome).quaternion.multiply(giro);
+    apontarAntebraco(a, "l", Z);
+    a.osso("hand_l").quaternion.multiply(giro);
+    aplicarPegada({
+      personagem: a.cena,
+      lado: "l",
+      eixo: X,
+      tipo: "pronada",
+      raio: 0.014,
+      referencia: Y,
+      repouso: (osso) => a.repouso.get(osso.name)!,
+    });
+    a.cena.updateMatrixWorld(true);
+    for (const nome of ["hand_l", "index_04_leaf_l", "thumb_04_leaf_l", "pinky_04_leaf_l"])
+      expect(mundo(a.osso(nome)).distanceTo(mundo(ref.osso(nome))), nome).toBeLessThan(1e-6);
+  });
+
   for (const lado of LADOS)
     for (const tipo of ["pronada", "supinada"] as const)
-      it(`${tipo} (${lado}): sem saltos de rotação ao varrer o antebraço de baixo para cima`, async () => {
+      it(`${tipo} (${lado}): sem saltos de rotação ao girar o antebraço uma volta inteira`, async () => {
         const a = await carregar();
         const mao = a.osso(`hand_${lado}`);
-        let anterior: THREE.Quaternion | undefined;
-        let maiorSalto = 0;
-        for (let graus = 0; graus <= 180; graus += 2) {
-          // 0° = para baixo, 90° = para a frente, 180° = para cima (plano y-z).
+        const antebraco = a.osso(`lowerarm_${lado}`);
+        let anterior: [THREE.Quaternion, THREE.Quaternion] | undefined;
+        let saltoMao = 0;
+        let saltoAntebraco = 0;
+        for (let graus = -90; graus <= 270; graus += 2) {
+          // −90° = para trás, 0° = para baixo, 90° = para a frente, 180° = para cima (plano y-z).
           const t = graus * GRAU;
           apontarAntebraco(a, lado, new THREE.Vector3(0, -Math.cos(t), Math.sin(t)));
           aplicarPegada({ personagem: a.cena, lado, eixo: X, tipo, raio: 0.014, referencia: Y });
           a.cena.updateMatrixWorld(true);
-          const atual = rotacaoMundo(mao);
-          if (anterior) maiorSalto = Math.max(maiorSalto, anterior.angleTo(atual) / GRAU);
+          const atual: [THREE.Quaternion, THREE.Quaternion] = [
+            rotacaoMundo(mao),
+            rotacaoMundo(antebraco),
+          ];
+          if (anterior) {
+            saltoMao = Math.max(saltoMao, anterior[0].angleTo(atual[0]) / GRAU);
+            // Numa volta completa a torção pedida em relação ao antebraço da IK (giro mínimo a
+            // partir da pose em T) dá uma volta inteira, então a metade do antebraço precisa
+            // "virar" em algum ponto. Isso cai exatamente no antebraço para trás (270°), onde a
+            // pegada exigiria 180° de pronação; só esse passo fica de fora para o antebraço.
+            if (graus !== 270)
+              saltoAntebraco = Math.max(saltoAntebraco, anterior[1].angleTo(atual[1]) / GRAU);
+          }
           anterior = atual;
         }
-        expect(maiorSalto).toBeLessThan(6);
+        expect(saltoMao).toBeLessThan(6);
+        expect(saltoAntebraco).toBeLessThan(6);
       });
 });

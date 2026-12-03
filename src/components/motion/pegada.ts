@@ -18,10 +18,10 @@ import type { TipoPegada } from "@/lib/motions/montagem";
 const GRAU = Math.PI / 180;
 const DEDOS = ["index", "middle", "ring", "pinky"] as const;
 const FALANGES = ["01", "02", "03"] as const;
-/** Abaixo deste ângulo (graus) entre antebraço e ±referência, a palma se orienta só por `frente`. */
-const VERTICAL_TOTAL = 30;
-/** Acima deste ângulo a palma se orienta só por `referencia`; entre os dois há transição suave. */
-const VERTICAL_NENHUM = 45;
+/** Pronada/supinada com |eixo · lateral| abaixo disto (cabo a mais de ~75° da lateral) viram neutra. */
+const CABO_FRONTAL = 0.25;
+/** Neutra com |eixo · lateral| acima disto (cabo a menos de ~14° da lateral) vira pronada. */
+const CABO_LATERAL = 0.97;
 
 /** Graus de flexão aplicados a cada falange para envolver um cabo de raio `raio` (m). */
 export function curvaturaDedos(raio: number): number {
@@ -30,7 +30,7 @@ export function curvaturaDedos(raio: number): number {
 
 /** Rotação local de repouso de cada osso, registrada na primeira vez que o solver o vê. */
 const repousoLocal = new WeakMap<THREE.Object3D, THREE.Quaternion>();
-function repouso(osso: THREE.Object3D): THREE.Quaternion {
+function repousoEmCache(osso: THREE.Object3D): THREE.Quaternion {
   let q = repousoLocal.get(osso);
   if (!q) {
     q = osso.quaternion.clone();
@@ -62,53 +62,46 @@ function perpendicularizar(v: THREE.Vector3, eixo: THREE.Vector3): boolean {
 }
 
 /**
- * Para onde a palma deve apontar (mundo), dado o tipo de pegada e a direção do antebraço `f`.
- *
- * Pronada = palma para baixo (−referência), supinada = para cima (+referência), neutra = palmas
- * voltadas para a linha média do corpo. Com o antebraço quase paralelo a ±referência a palma fica
- * quase perpendicular a ela e o sinal de `palma · referencia` deixa de decidir algo; então a
- * referência passa a ser `frente`, com o sinal que continua a pegada sem inversão: na pronada a
- * palma olha para a frente com o antebraço para cima (barra fixa) e para trás com ele para baixo
- * (levantamento terra); na supinada, o contrário. Entre 30° e 45° da vertical as duas
- * referências se misturam suavemente.
+ * Direção lateral do lado `lado` (mundo): para a esquerda do corpo na mão esquerda e para a
+ * direita na direita. A esquerda do corpo é `referencia × frente`; se as duas forem paralelas
+ * (entrada degenerada), usa outra perpendicular qualquer a `referencia`.
  */
-function direcaoDaPalma(
-  tipo: TipoPegada,
+function lateralDoLado(
   lado: "l" | "r",
-  f: THREE.Vector3,
   referencia: THREE.Vector3,
   frente: THREE.Vector3,
 ): THREE.Vector3 {
-  if (tipo === "neutra") {
-    // ref × frente aponta para a esquerda do corpo; a palma esquerda olha para a direita.
-    const esquerda = new THREE.Vector3().crossVectors(referencia, frente).normalize();
-    return esquerda.multiplyScalar(lado === "l" ? -1 : 1);
+  const lateral = new THREE.Vector3();
+  for (const candidata of [frente, new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)]) {
+    lateral.crossVectors(referencia, candidata);
+    if (lateral.lengthSq() > 1e-8) break;
   }
-  const sinal = tipo === "pronada" ? 1 : -1;
-  const base = referencia.clone().multiplyScalar(-sinal);
-  const cosVertical = f.dot(referencia);
-  const anguloVertical = Math.acos(Math.min(1, Math.abs(cosVertical))) / GRAU;
-  const peso = 1 - THREE.MathUtils.smoothstep(anguloVertical, VERTICAL_TOTAL, VERTICAL_NENHUM);
-  if (peso <= 0) return base;
-  const viaFrente = frente.clone().multiplyScalar(sinal * (cosVertical >= 0 ? 1 : -1));
-  return base
-    .multiplyScalar(1 - peso)
-    .addScaledVector(viaFrente, peso)
-    .normalize();
+  return lateral.normalize().multiplyScalar(lado === "l" ? 1 : -1);
 }
 
 /**
  * Aplica a pegada da mão `lado` num cabo de eixo `eixo` (mundo, unitário).
  *
  * Mantém a direção do antebraço (vinda da IK) e escolhe a orientação da mão em que a linha dos
- * nós fica paralela a `eixo`, os dedos seguem o antebraço o máximo possível e a palma aponta
- * conforme `tipo` (ver `direcaoDaPalma`). Das duas soluções (nós em +eixo ou −eixo) fica a que
- * satisfaz o sinal da palma; a escolha não depende do quadro anterior. A torção em torno do
- * antebraço se divide meio a meio entre `lowerarm_<lado>` e `hand_<lado>`. Depois curva os dedos
- * com `curvaturaDedos(raio)` e leva o polegar para o lado oposto do cabo.
+ * nós fica paralela a `eixo` e os dedos seguem o antebraço o máximo possível. Das duas soluções
+ * (nós em +eixo ou −eixo), a escolha não depende do quadro anterior nem da direção do antebraço,
+ * o que a mantém contínua para qualquer direção do antebraço (exceto antebraço paralelo ao cabo):
+ * - pronada: o mínimo fica do lado de fora (lateral) do corpo; com o antebraço para a frente a
+ *   palma olha para baixo, para cima (barra fixa) olha para a frente, para baixo olha para trás;
+ * - supinada: o mínimo fica do lado de dentro (medial), com as palmas no sentido oposto;
+ * - neutra: a palma olha para a linha média do corpo. Exige cabo não lateral (por exemplo,
+ *   frente-trás ou vertical); com cabo lateral cai na regra da pronada.
+ * Pronada e supinada exigem cabo não perpendicular à lateral; com cabo quase frente-trás ou
+ * vertical caem na regra da neutra.
+ *
+ * A torção em torno do antebraço se divide meio a meio entre `lowerarm_<lado>` e `hand_<lado>`.
+ * Depois curva os dedos com `curvaturaDedos(raio)` e leva o polegar para o lado oposto do cabo.
  *
  * `referencia` é o "para cima" do corpo e `frente` (padrão +z) a frente do corpo, ambos no mundo.
- * A primeira chamada registra a rotação local de repouso dos ossos da mão e dos dedos.
+ * `repouso(osso)` devolve a rotação local de repouso de `hand_<lado>`, das falanges e de
+ * `thumb_01_<lado>`; o chamador deve passá-la (por exemplo, a cópia feita ao carregar o modelo).
+ * Sem ela, a primeira chamada registra a rotação local que cada osso tiver nesse momento, que
+ * portanto precisa ser a de repouso.
  */
 export function aplicarPegada(e: {
   personagem: THREE.Object3D;
@@ -118,8 +111,10 @@ export function aplicarPegada(e: {
   raio: number;
   referencia: THREE.Vector3;
   frente?: THREE.Vector3;
+  repouso?: (osso: THREE.Object3D) => THREE.Quaternion;
 }): void {
   const { personagem, lado, tipo, raio } = e;
+  const repouso = e.repouso ?? repousoEmCache;
   const eixo = e.eixo.clone().normalize();
   const referencia = e.referencia.clone().normalize();
   const frente = (e.frente ?? new THREE.Vector3(0, 0, 1)).clone().normalize();
@@ -151,10 +146,25 @@ export function aplicarPegada(e: {
       if (perpendicularizar(d, eixo)) break;
     }
   }
-  const palmaDesejada = direcaoDaPalma(tipo, lado, f, referencia, frente);
+  const lateral = lateralDoLado(lado, referencia, frente);
+  const cosLateral = eixo.dot(lateral);
+  const regra =
+    tipo === "neutra"
+      ? Math.abs(cosLateral) > CABO_LATERAL
+        ? "pronada"
+        : "neutra"
+      : Math.abs(cosLateral) < CABO_FRONTAL
+        ? "neutra"
+        : tipo;
   const k = eixo.clone();
   const n = new THREE.Vector3().crossVectors(k, d);
-  if (n.dot(palmaDesejada) * sinalPalma < 0) {
+  if (regra === "neutra") {
+    // Palma (sinalPalma · n) voltada para a linha média do corpo, isto é, para −lateral.
+    if (n.dot(lateral) * sinalPalma > 0) {
+      k.negate();
+      n.negate();
+    }
+  } else if (cosLateral * (regra === "pronada" ? 1 : -1) < 0) {
     k.negate();
     n.negate();
   }
@@ -168,11 +178,18 @@ export function aplicarPegada(e: {
   const qMaoRepouso = qAntebraco.clone().multiply(repouso(mao));
   const delta = qMaoAlvo.clone().multiply(qMaoRepouso.invert());
   const projecao = f.dot(new THREE.Vector3(delta.x, delta.y, delta.z));
-  const torcao = new THREE.Quaternion(f.x * projecao, f.y * projecao, f.z * projecao, delta.w);
-  if (torcao.lengthSq() > 1e-12) {
-    torcao.normalize();
-    if (torcao.w < 0) torcao.set(-torcao.x, -torcao.y, -torcao.z, -torcao.w);
-    const meia = new THREE.Quaternion().slerp(torcao, 0.5);
+  if (projecao * projecao + delta.w * delta.w > 1e-12) {
+    // Ângulo da torção levado a uma janela de 360° centrada na torção típica da pegada, no
+    // sentido anatômico: supinar gira em −f na mão esquerda e em +f na direita. Assim a solução
+    // não depende do quadro anterior e só "vira" com o antebraço apontando para trás, onde a
+    // pegada pediria 180° de rotação além da típica.
+    const sentidoSupinacao = lado === "l" ? -1 : 1;
+    const centro =
+      sentidoSupinacao * (regra === "supinada" ? Math.PI : regra === "neutra" ? Math.PI / 2 : 0);
+    let angulo = 2 * Math.atan2(projecao, delta.w);
+    angulo = centro + THREE.MathUtils.euclideanModulo(angulo - centro + Math.PI, 2 * Math.PI);
+    angulo -= Math.PI;
+    const meia = new THREE.Quaternion().setFromAxisAngle(f, angulo / 2);
     girarMundo(antebraco, meia.multiply(qAntebraco));
   }
   girarMundo(mao, qMaoAlvo);
