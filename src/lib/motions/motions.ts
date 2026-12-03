@@ -1,4 +1,5 @@
 import type { GrupoMuscular } from "@/lib/dominio/constantes";
+import { MONTAGENS } from "./montagens";
 import { pose, sequencia, vaivem } from "./pose";
 import type { Adereco, Motion, Pose, ZonaMuscular } from "./tipos";
 
@@ -1460,7 +1461,7 @@ const rotacaoPunho = criar({
 });
 
 // ---------------------------------------------------------------------------
-export const MOTIONS: readonly Motion[] = [
+const CATALOGO: readonly Motion[] = [
   supinoReto,
   supinoHalteres,
   supinoInclinado,
@@ -1543,5 +1544,11 @@ export const MOTIONS: readonly Motion[] = [
   rotacaoQuadril,
   rotacaoPunho,
 ];
+
+/** Catálogo com a montagem (equipamento fixo e contatos) anexada aos exercícios-piloto. */
+export const MOTIONS: readonly Motion[] = CATALOGO.map((m) => {
+  const montagem = MONTAGENS[m.id];
+  return montagem ? { ...m, montagem } : m;
+});
 
 export const MOTION_POR_ID: ReadonlyMap<string, Motion> = new Map(MOTIONS.map((m) => [m.id, m]));
