@@ -47,7 +47,23 @@ const puxadaFrente: Montagem = {
   ],
 };
 
+/**
+ * Leg press: a plataforma avança linearmente pelo trilho. Com avanço 0 a sola fica a 0.55 m da
+ * pelve (joelho bem dobrado); no pico a perna fica quase estendida, sem travar o joelho.
+ */
+const legPress: Montagem = {
+  pecas: [{ id: "lp", tipo: "leg-press" }],
+  trajetoria: idaEVolta({ "lp.avanco": 0 }, { "lp.avanco": 0.41 }),
+  contatos: [
+    { parte: "peE", peca: "lp", ponto: "peE", tipo: "apoio" },
+    { parte: "peD", peca: "lp", ponto: "peD", tipo: "apoio" },
+    { parte: "quadril", peca: "lp", ponto: "quadril", tipo: "apoio" },
+    { parte: "costas", peca: "lp", ponto: "costas", tipo: "apoio" },
+  ],
+};
+
 export const MONTAGENS: Readonly<Record<string, Montagem>> = {
   "remada-curvada": remadaCurvada,
   "puxada-frente": puxadaFrente,
+  "leg-press": legPress,
 };

@@ -22,7 +22,7 @@ function simularFetch() {
   );
 }
 
-const PILOTOS: readonly string[] = ["remada-curvada", "puxada-frente"];
+const PILOTOS: readonly string[] = ["remada-curvada", "puxada-frente", "leg-press"];
 const FASES = 12;
 const FASES_CONTINUIDADE = 48;
 const GRAU = 180 / Math.PI;
@@ -78,6 +78,30 @@ describe("exercícios-piloto com equipamento fixo e contatos", () => {
         expect(erro, `${id} fase ${i}/${FASES} ${contato.parte}`).toBeLessThan(
           membro ? 0.01 : 0.03,
         );
+        // Pernas medidas de forma independente do solver.
+        const s = contato.parte.endsWith("E") ? "l" : "r";
+        if (contato.peca === PECA_CHAO) continue;
+        const ponto = ator.equipamento!.ponto(contato.peca, contato.ponto);
+        if (contato.parte.startsWith("pe")) {
+          expect(
+            pos(ator, `sola_${s}`).distanceTo(ponto.posicao),
+            `${id} fase ${i} sola ${s}`,
+          ).toBeLessThan(0.01);
+          // Sola apoiada: o "cima" do pé coincide com a normal da plataforma.
+          const delta = quat(ator, `foot_${s}`).multiply(
+            repouso.get(`foot_${s}`)!.clone().invert(),
+          );
+          const cima = new THREE.Vector3(0, 1, 0).applyQuaternion(delta);
+          expect(cima.dot(ponto.normal), `${id} fase ${i} sola ${s} alinhada`).toBeGreaterThan(
+            0.99,
+          );
+        } else if (contato.parte.startsWith("tornozelo")) {
+          const alvo = ponto.posicao.clone().addScaledVector(ponto.normal, contato.folga ?? 0);
+          expect(
+            pos(ator, `foot_${s}`).distanceTo(alvo),
+            `${id} fase ${i} tornozelo ${s}`,
+          ).toBeLessThan(0.01);
+        }
       }
       expect(ator.penetracao(), `${id} fase ${i} penetração`).toBeLessThan(0.015);
 
