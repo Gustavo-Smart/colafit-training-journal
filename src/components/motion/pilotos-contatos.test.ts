@@ -7,6 +7,28 @@ import { MOTION_POR_ID } from "@/lib/motions/motions";
 import type { Motion } from "@/lib/motions/tipos";
 import { carregarAtleta, type AtorAtleta } from "./atleta";
 
+/**
+ * Rotação de mundo do antebraço de cada lado na primeira chamada de `aplicarPegada` do quadro,
+ * isto é, antes de qualquer torção da pegada (o teste limpa o mapa antes de cada `amostrar`).
+ */
+const antebracoAntesDaPegada = vi.hoisted(() => new Map<string, THREE.Quaternion>());
+vi.mock("./pegada", async (original) => {
+  const modulo = await original<typeof import("./pegada")>();
+  return {
+    ...modulo,
+    aplicarPegada: (e: Parameters<typeof modulo.aplicarPegada>[0]) => {
+      if (!antebracoAntesDaPegada.has(e.lado)) {
+        const antebraco = e.personagem.getObjectByName(`lowerarm_${e.lado}`)!;
+        antebracoAntesDaPegada.set(
+          e.lado,
+          antebraco.getWorldQuaternion(antebraco.quaternion.clone()),
+        );
+      }
+      modulo.aplicarPegada(e);
+    },
+  };
+});
+
 let bytes: ArrayBuffer;
 beforeAll(async () => {
   const buffer = await readFile(path.resolve("public/motions/atleta.glb"));
@@ -60,6 +82,13 @@ const anguloInterno = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) =>
 function frenteDe(ator: AtorAtleta, repouso: Map<string, THREE.Quaternion>, nome: string) {
   const delta = quat(ator, nome).multiply(repouso.get(nome)!.clone().invert());
   return new THREE.Vector3(0, 0, 1).applyQuaternion(delta);
+}
+
+/** Ângulo (graus, em (−180°, 180°]) da torção de `q` em torno do eixo unitário `eixo`. */
+function torcaoEmGraus(q: THREE.Quaternion, eixo: THREE.Vector3) {
+  const projecao = q.x * eixo.x + q.y * eixo.y + q.z * eixo.z;
+  const angulo = 2 * Math.atan2(projecao, q.w) * GRAU;
+  return THREE.MathUtils.euclideanModulo(angulo + 180, 360) - 180;
 }
 
 const anguloJoelho = (ator: AtorAtleta, s: string) =>
@@ -149,12 +178,14 @@ describe("exercícios-piloto com equipamento fixo e contatos", () => {
 
   it.each(PILOTOS)("%s: mãos contínuas ao longo do ciclo e na virada", async (id) => {
     const { motion, ator, repouso } = await carregar(id);
-    const amostras: Record<string, THREE.Quaternion[]> = { l: [], r: [] };
+    const amostras: Record<string, THREE.Quaternion[]> = {};
+    const ossosAmostrados = LADOS.flatMap((s) => [`hand_${s}`, `lowerarm_${s}`]);
+    for (const nome of ossosAmostrados) amostras[nome] = [];
     for (let i = 0; i < FASES_CONTINUIDADE; i++) {
       amostrarFase(ator, motion, i / FASES_CONTINUIDADE);
       const frente = frenteDe(ator, repouso, "spine_03");
+      for (const nome of ossosAmostrados) amostras[nome]!.push(quat(ator, nome));
       for (const s of LADOS) {
-        amostras[s]!.push(quat(ator, `hand_${s}`));
         // A pegada só "vira" com o antebraço apontando para trás (ver pegada.ts).
         const antebraco = pos(ator, `hand_${s}`)
           .sub(pos(ator, `lowerarm_${s}`))
@@ -164,11 +195,12 @@ describe("exercícios-piloto com equipamento fixo e contatos", () => {
         );
       }
     }
-    for (const s of LADOS) {
-      const qs = amostras[s]!;
+    // Mãos e antebraços (a torção da pegada também passa pelo antebraço), incluindo a virada.
+    for (const nome of ossosAmostrados) {
+      const qs = amostras[nome]!;
       for (let i = 0; i < qs.length; i++) {
         const salto = qs[i]!.angleTo(qs[(i + 1) % qs.length]!) * GRAU;
-        expect(salto, `${id} hand_${s} amostra ${i}`).toBeLessThan(15);
+        expect(salto, `${id} ${nome} amostra ${i}`).toBeLessThan(15);
       }
     }
 
@@ -183,6 +215,45 @@ describe("exercícios-piloto com equipamento fixo e contatos", () => {
     });
     ator.dispose();
   });
+
+  it.each(PILOTOS)(
+    "%s: torção da pegada dividida meio a meio entre antebraço e mão",
+    async (id) => {
+      const { motion, ator } = await carregar(id);
+      // Rotação local de repouso da mão (o atleta ainda não recebeu nenhuma pose).
+      const maoRepouso = new Map(
+        LADOS.map((s) => [s, ator.grupo.getObjectByName(`hand_${s}`)!.quaternion.clone()]),
+      );
+      const ladosComPegada = motion
+        .montagem!.contatos.filter((c) => c.parte.startsWith("mao") && c.peca !== PECA_CHAO)
+        .map((c) => (c.parte === "maoE" ? "l" : "r"));
+      for (let i = 0; i < FASES; i++) {
+        antebracoAntesDaPegada.clear();
+        amostrarFase(ator, motion, i / FASES);
+        for (const s of ladosComPegada) {
+          const antes = antebracoAntesDaPegada.get(s);
+          expect(antes, `${id} fase ${i} pegada ${s} não chamada`).toBeDefined();
+          const antebraco = quat(ator, `lowerarm_${s}`);
+          const f = pos(ator, `hand_${s}`)
+            .sub(pos(ator, `lowerarm_${s}`))
+            .normalize();
+          // Torção da mão sobre o antebraço: mão de mundo contra "mão em repouso no antebraço".
+          const maoSobreAntebraco = quat(ator, `hand_${s}`).multiply(
+            antebraco.clone().multiply(maoRepouso.get(s)!).invert(),
+          );
+          const tMao = torcaoEmGraus(maoSobreAntebraco, f);
+          // Torção que o antebraço ganhou desde antes da primeira chamada da pegada no quadro.
+          const tAntebraco = torcaoEmGraus(antebraco.multiply(antes!.clone().invert()), f);
+          const total = tMao + tAntebraco;
+          expect(
+            Math.abs(tMao - total / 2),
+            `${id} fase ${i} ${s}: mão ${tMao.toFixed(1)}°, antebraço ${tAntebraco.toFixed(1)}°`,
+          ).toBeLessThan(10);
+        }
+      }
+      ator.dispose();
+    },
+  );
 
   it.each(PILOTOS)("%s: fases extremas batem com o movimento", async (id) => {
     const { motion, ator } = await carregar(id);
