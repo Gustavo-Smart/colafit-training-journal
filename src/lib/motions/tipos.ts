@@ -1,4 +1,5 @@
 import type { GrupoMuscular } from "@/lib/dominio/constantes";
+import type { Montagem } from "./montagem";
 
 /** Regiões do manequim que podem ser realçadas como músculo trabalhado. */
 export const ZONAS_MUSCULARES = [
@@ -118,6 +119,8 @@ export interface Motion {
   alto?: boolean;
   /** Pegada neutra nos halteres (cabo na direção frente-trás, palmas voltadas uma para a outra). */
   neutra?: boolean;
+  /** Equipamentos fixos no mundo e contatos que guiam o corpo (movimentos por contatos). */
+  montagem?: Montagem;
   /** Pose para o instante `fase` (0 a 1) de uma repetição; fase 0 e 1 coincidem. */
   amostrar: (fase: number) => Pose;
   dica: string;
