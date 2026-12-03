@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { validarMontagem } from "@/lib/motions/montagem";
 import { amostrarPose } from "@/lib/motions/pose";
 import type { Motion } from "@/lib/motions/tipos";
+import { resolverContatos, type ContextoContatos, type ErroContato } from "./contatos";
+import { criarEquipamento, type EquipamentoCena } from "./equipamento";
 import { criarManequim, type Manequim } from "./manequim";
 import { aplicarDestaques, liberarGrupo, obterModelo, type AtorMotion } from "./piloto";
 
@@ -66,6 +69,10 @@ interface Repouso {
 export interface AtorAtleta extends AtorMotion {
   /** Quanto (m) os pontos de pegada dos adereços entram no corpo, na pose atual. */
   penetracao(): number;
+  /** Erro (m) de cada contato da montagem no último `amostrar`; vazio sem `montagem`. */
+  erroContatos(): readonly ErroContato[];
+  /** Equipamento fixo da montagem (ausente sem `montagem`). */
+  equipamento: EquipamentoCena | undefined;
 }
 
 export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorAtleta> {
@@ -73,7 +80,10 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
   const personagem = (await new GLTFLoader().parseAsync(bytes.slice(0), "")).scene;
   let manequim: Manequim | undefined;
   let grupo: THREE.Group | undefined;
+  let equipamento: EquipamentoCena | undefined;
   try {
+    const montagem = motion.montagem;
+    if (montagem) validarMontagem(montagem);
     personagem.updateMatrixWorld(true);
     const ossos = new Map<string, THREE.Bone>();
     personagem.traverse((n) => {
@@ -137,8 +147,27 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
 
     aplicarDestaques(personagem, motion, cor);
 
+    // Com montagem, a sola (borda de baixo do pé) é o ponto de contato do pé.
+    const solas = {} as Record<"e" | "d", THREE.Object3D>;
+    if (montagem) {
+      for (const [s, chave] of LADOS) {
+        const sola = new THREE.Object3D();
+        sola.name = `sola_${s}`;
+        sola.position.copy(
+          osso(`foot_${s}`).worldToLocal(
+            rep(`foot_${s}`)
+              .wp.clone()
+              .add(new THREE.Vector3(0, -0.09, -0.01)),
+          ),
+        );
+        osso(`foot_${s}`).add(sola);
+        solas[chave] = sola;
+      }
+    }
+
     manequim = criarManequim();
-    manequim.preparar(motion, cor);
+    // Com montagem, o equipamento fixo substitui os adereços do manequim.
+    manequim.preparar(montagem ? { ...motion, aderecos: [] } : motion, cor);
     manequim.ocultarCorpo();
     // Na mão do atleta o antebraço aponta pelo eixo +y local (do punho para os dedos).
     manequim.definirMaos(maos.e, maos.d, new THREE.Vector3(0, 1, 0));
@@ -147,6 +176,11 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
     });
     grupo = new THREE.Group();
     grupo.add(manequim.grupo, personagem);
+    if (montagem) {
+      equipamento = criarEquipamento(montagem);
+      grupo.add(equipamento.grupo);
+    }
+    const equip = equipamento;
     const cena = grupo;
     const mq = manequim;
     const nos = mq.nos;
@@ -417,6 +451,27 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
       girarMundo(`hand_${lado}`, q2.copy(qMeia).multiply(q1));
     };
 
+    // Contatos da montagem: vetores do corpo vêm do tronco do manequim (frente +z, cima +y, E +x).
+    const refPelve = new THREE.Vector3();
+    const refRaizQ = new THREE.Quaternion();
+    const refFrente = new THREE.Vector3();
+    const refCima = new THREE.Vector3();
+    const refLateral = new THREE.Vector3();
+    let erros: readonly ErroContato[] = [];
+    const contexto: ContextoContatos = {
+      osso,
+      personagem,
+      palma: (lado) => maos[lado],
+      sola: (lado) => solas[lado],
+      referencia: () => ({
+        frente: refFrente.set(0, 0, 1).applyQuaternion(qTronco),
+        cima: refCima.set(0, 1, 0).applyQuaternion(qTronco),
+        lateral: refLateral.set(1, 0, 0).applyQuaternion(qTronco),
+      }),
+      repouso: (o) => rep(o.name).q,
+      repousoMundo: (o) => rep(o.name).wq,
+    };
+
     const amostrar = (tempo: number) => {
       const pose = amostrarPose(motion, tempo);
       mq.aplicar(pose, motion);
@@ -465,12 +520,14 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
         mirar(`upperarm_${s}`, `lowerarm_${s}`, alvoCotovelo);
         mirar(`lowerarm_${s}`, `hand_${s}`, alvoPunho);
       }
-      if (comPegada) {
+      // Com montagem, as mãos com contato são resolvidas depois, por `resolverContatos`.
+      const pegadaLegada = comPegada && !montagem;
+      if (pegadaLegada) {
         evitarCorpo(FOLGA_ADERECO);
         for (const [s, chave] of LADOS) alinharMao(s, chave);
       }
       for (const [s, chave] of LADOS) {
-        curvarDedos(s, comPegada && (!soUmaMao || chave === "e") ? 70 : 15);
+        curvarDedos(s, pegadaLegada && (!soUmaMao || chave === "e") ? 70 : 15);
       }
 
       // Em apoio no chão, o corpo (e não o manequim) é quem encosta: assenta pelos pontos do atleta.
@@ -487,6 +544,18 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
         pelve.position.copy(raizAtleta.worldToLocal(v1));
       }
       cena.updateMatrixWorld(true);
+      if (montagem && equip) {
+        // Referência do equipamento: pelve já assentada e rotação da raiz, antes dos contatos.
+        osso("pelvis").getWorldPosition(refPelve);
+        refRaizQ.copy(qRaiz);
+        const fase = tempo / motion.duracao;
+        equip.aplicar(montagem.trajetoria(((fase % 1) + 1) % 1), {
+          pelve: refPelve,
+          raizQ: refRaizQ,
+        });
+        erros = resolverContatos(contexto, montagem, equip);
+        cena.updateMatrixWorld(true);
+      }
       mq.atualizarAderecos(motion);
     };
 
@@ -498,12 +567,16 @@ export async function carregarAtleta(motion: Motion, cor: string): Promise<AtorA
         medirInvasao(0.01);
         return Math.max(deslocE.length(), deslocD.length());
       },
+      erroContatos: () => erros,
+      equipamento: equip,
       dispose() {
         mq.dispose();
+        equip?.dispose();
         liberarGrupo(cena);
       },
     };
   } catch (erro) {
+    equipamento?.dispose();
     manequim?.dispose();
     liberarGrupo(grupo ?? personagem);
     throw erro;
