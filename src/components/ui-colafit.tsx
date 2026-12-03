@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, ClipboardList, History } from "lucide-react";
 import { CORES_GRUPOS, type GrupoMuscular } from "@/lib/dominio/constantes";
 import { MenuNovoTreino } from "./MenuNovoTreino";
+import { LinkConta } from "./auth/LinkConta";
 
 const VARS: Record<GrupoMuscular, string> = {
   Peito: "--grupo-peito",
@@ -77,7 +78,10 @@ export function Cabecalho({
             Seu diário de treino
           </span>
         </Link>
-        <MenuNovoTreino data={data} />
+        <div className="flex items-center gap-2">
+          <LinkConta />
+          <MenuNovoTreino data={data} />
+        </div>
       </div>
       {contexto && <p className="sobretitulo mb-2">{contexto}</p>}
       <h1 className="titulo-pagina">{titulo}</h1>

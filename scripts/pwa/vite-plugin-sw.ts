@@ -7,7 +7,16 @@ import type { Plugin } from "vite";
 import { montarServiceWorker } from "./montar-sw";
 
 /** Rotas que o app serve (HTML renderizado no servidor) e que ficam disponíveis offline. */
-const ROTAS = ["/", "/planejar", "/historico", "/treino"];
+const ROTAS = [
+  "/",
+  "/planejar",
+  "/historico",
+  "/treino",
+  "/conta",
+  "/entrar",
+  "/recuperar",
+  "/redefinir",
+];
 
 /** Só estes arquivos de `public/` entram no precache (evita licenças, markdown etc.). */
 const EXTENSOES_PUBLICAS = new Set([

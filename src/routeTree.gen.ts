@@ -10,13 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ContaRouteImport } from './routes/conta'
+import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as PlanejarRouteImport } from './routes/planejar'
+import { Route as RecuperarRouteImport } from './routes/recuperar'
+import { Route as RedefinirRouteImport } from './routes/redefinir'
 import { Route as TreinoRouteImport } from './routes/treino'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContaRoute = ContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoricoRoute = HistoricoRouteImport.update({
@@ -29,6 +43,16 @@ const PlanejarRoute = PlanejarRouteImport.update({
   path: '/planejar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecuperarRoute = RecuperarRouteImport.update({
+  id: '/recuperar',
+  path: '/recuperar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirRoute = RedefinirRouteImport.update({
+  id: '/redefinir',
+  path: '/redefinir',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TreinoRoute = TreinoRouteImport.update({
   id: '/treino',
   path: '/treino',
@@ -37,35 +61,76 @@ const TreinoRoute = TreinoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/conta': typeof ContaRoute
+  '/entrar': typeof EntrarRoute
   '/historico': typeof HistoricoRoute
   '/planejar': typeof PlanejarRoute
+  '/recuperar': typeof RecuperarRoute
+  '/redefinir': typeof RedefinirRoute
   '/treino': typeof TreinoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/conta': typeof ContaRoute
+  '/entrar': typeof EntrarRoute
   '/historico': typeof HistoricoRoute
   '/planejar': typeof PlanejarRoute
+  '/recuperar': typeof RecuperarRoute
+  '/redefinir': typeof RedefinirRoute
   '/treino': typeof TreinoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/conta': typeof ContaRoute
+  '/entrar': typeof EntrarRoute
   '/historico': typeof HistoricoRoute
   '/planejar': typeof PlanejarRoute
+  '/recuperar': typeof RecuperarRoute
+  '/redefinir': typeof RedefinirRoute
   '/treino': typeof TreinoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/historico' | '/planejar' | '/treino'
+  fullPaths:
+    | '/'
+    | '/conta'
+    | '/entrar'
+    | '/historico'
+    | '/planejar'
+    | '/recuperar'
+    | '/redefinir'
+    | '/treino'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/historico' | '/planejar' | '/treino'
-  id: '__root__' | '/' | '/historico' | '/planejar' | '/treino'
+  to:
+    | '/'
+    | '/conta'
+    | '/entrar'
+    | '/historico'
+    | '/planejar'
+    | '/recuperar'
+    | '/redefinir'
+    | '/treino'
+  id:
+    | '__root__'
+    | '/'
+    | '/conta'
+    | '/entrar'
+    | '/historico'
+    | '/planejar'
+    | '/recuperar'
+    | '/redefinir'
+    | '/treino'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ContaRoute: typeof ContaRoute
+  EntrarRoute: typeof EntrarRoute
   HistoricoRoute: typeof HistoricoRoute
   PlanejarRoute: typeof PlanejarRoute
+  RecuperarRoute: typeof RecuperarRoute
+  RedefinirRoute: typeof RedefinirRoute
   TreinoRoute: typeof TreinoRoute
 }
 
@@ -76,6 +141,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conta': {
+      id: '/conta'
+      path: '/conta'
+      fullPath: '/conta'
+      preLoaderRoute: typeof ContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/historico': {
@@ -92,6 +171,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanejarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recuperar': {
+      id: '/recuperar'
+      path: '/recuperar'
+      fullPath: '/recuperar'
+      preLoaderRoute: typeof RecuperarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir': {
+      id: '/redefinir'
+      path: '/redefinir'
+      fullPath: '/redefinir'
+      preLoaderRoute: typeof RedefinirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/treino': {
       id: '/treino'
       path: '/treino'
@@ -104,8 +197,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ContaRoute: ContaRoute,
+  EntrarRoute: EntrarRoute,
   HistoricoRoute: HistoricoRoute,
   PlanejarRoute: PlanejarRoute,
+  RecuperarRoute: RecuperarRoute,
+  RedefinirRoute: RedefinirRoute,
   TreinoRoute: TreinoRoute,
 }
 export const routeTree = rootRouteImport

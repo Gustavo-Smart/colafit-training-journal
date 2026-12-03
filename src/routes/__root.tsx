@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -17,6 +18,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { NavegacaoInferior } from "../components/ui-colafit";
 import { Toaster } from "../components/ui/sonner";
 import { AvisoOffline } from "../components/AvisoOffline";
+import { GuardaAutenticacao } from "../components/auth/GuardaAutenticacao";
+import { ehRotaDeAutenticacao } from "../lib/auth/caminho";
 import { pedirArmazenamentoPersistente } from "../pwa/armazenamento";
 import { registrarServiceWorker } from "../pwa/registrar-sw";
 
@@ -150,6 +153,24 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Coluna do app com a navegação inferior; as telas de login ficam sem navegação. */
+function ShellDoApp() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const telaDeAutenticacao = ehRotaDeAutenticacao(pathname);
+  return (
+    <>
+      {/* Shell mobile-first: coluna centralizada com folga para a navegação inferior fixa. */}
+      <div
+        className={`mx-auto min-h-dvh max-w-md sm:border-x ${telaDeAutenticacao ? "" : "pb-[calc(var(--altura-nav)+1rem+env(safe-area-inset-bottom))]"}`}
+      >
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </div>
+      {!telaDeAutenticacao && <NavegacaoInferior />}
+    </>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -160,12 +181,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Shell mobile-first: coluna centralizada com folga para a navegação inferior fixa. */}
-      <div className="mx-auto min-h-dvh max-w-md pb-[calc(var(--altura-nav)+1rem+env(safe-area-inset-bottom))] sm:border-x">
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </div>
-      <NavegacaoInferior />
+      <GuardaAutenticacao>
+        <ShellDoApp />
+      </GuardaAutenticacao>
       <AvisoOffline />
       <Toaster
         theme="system"
