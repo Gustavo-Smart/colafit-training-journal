@@ -59,7 +59,7 @@ export function pwaServiceWorker(): Plugin {
 
       // Arquivos gerados pelo Vite já têm hash no nome, então o nome basta.
       const gerados = Object.keys(bundle)
-        .filter((nome) => /\.(js|css)$/.test(nome))
+        .filter((nome) => /\.(js|css|woff2)$/.test(nome))
         .map((nome) => "/" + nome)
         .sort();
       gerados.forEach((nome) => hash.update(nome));

@@ -11,13 +11,17 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import fonteDisplay from "../assets/fonts/big-shoulders-display-latin-wght-normal.woff2?url";
+import fonteTexto from "../assets/fonts/dm-sans-latin-wght-normal.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { NavegacaoInferior } from "../components/ui-colafit";
 import { Toaster } from "../components/ui/sonner";
+import { AvisoOffline } from "../components/AvisoOffline";
+import { pedirArmazenamentoPersistente } from "../pwa/armazenamento";
 import { registrarServiceWorker } from "../pwa/registrar-sw";
 
-const FONTES =
-  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..900&family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap";
+/** Fontes do primeiro paint: pré-carregadas para evitar troca visível de fonte. */
+const FONTES_CRITICAS = [fonteDisplay, fonteTexto];
 
 function NotFoundComponent() {
   return (
@@ -109,9 +113,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:locale", content: "pt_BR" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: FONTES },
+      ...FONTES_CRITICAS.map((href) => ({
+        rel: "preload",
+        href,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous" as const,
+      })),
       {
         rel: "stylesheet",
         href: appCss,
@@ -147,6 +155,7 @@ function RootComponent() {
 
   useEffect(() => {
     registrarServiceWorker();
+    void pedirArmazenamentoPersistente();
   }, []);
 
   return (
@@ -157,6 +166,7 @@ function RootComponent() {
         <Outlet />
       </div>
       <NavegacaoInferior />
+      <AvisoOffline />
       <Toaster
         theme="system"
         position="top-center"

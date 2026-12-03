@@ -10,6 +10,7 @@ import {
 import { NOMES_MESES } from "@/lib/dominio/datas";
 import { Cabecalho, corGrupo } from "@/components/ui-colafit";
 import { ItemHistorico } from "@/components/ItemHistorico";
+import { SecaoBackup } from "@/components/SecaoBackup";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -143,6 +144,8 @@ function PaginaHistorico() {
             </div>
           </section>
         ))}
+
+        {pronto && <SecaoBackup />}
 
         {lista.length > 0 && (
           <AlertDialog>

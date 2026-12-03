@@ -20,8 +20,9 @@ import {
 import { calcularCiclo } from "./dominio/ciclo";
 import { validarDataIso } from "./dominio/datas";
 import { sanitizarExercicios } from "./dominio/sugestoes";
+import { mesclarBackup, type DadosBackup, type ResumoImportacao } from "./backup";
 
-interface Estado {
+export interface Estado {
   registros_treino: RegistroTreino[];
   modelos_treino: ModeloTreino[];
   ciclo_semanal_dias: DiaCiclo[];
@@ -254,5 +255,26 @@ export async function aplicarCiclo(dataInicio: string, semanas: number): Promise
   } catch (erro) {
     console.error("[colafit] falha ao aplicar o ciclo semanal", erro);
     return { ok: false, criados: 0, jaExistentes: 0, semModelo: 0, erro: ERRO_BANCO };
+  }
+}
+
+/** Cópia dos dados atuais (para exportar o backup). */
+export function obterDados(): Estado {
+  carregar();
+  return estado;
+}
+
+/** Aplica um backup já validado (ver `lerBackup`) mesclando-o aos dados atuais. */
+export async function importarBackup(
+  backup: DadosBackup,
+): Promise<{ ok: boolean; erro?: string; resumo?: ResumoImportacao }> {
+  try {
+    carregar();
+    const { estado: novo, resumo } = mesclarBackup(estado, backup);
+    gravar(novo);
+    return { ok: true, resumo };
+  } catch (erro) {
+    console.error("[colafit] falha ao importar o backup", erro);
+    return { ok: false, erro: ERRO_BANCO };
   }
 }
