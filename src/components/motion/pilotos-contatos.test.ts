@@ -22,7 +22,7 @@ function simularFetch() {
   );
 }
 
-const PILOTOS: readonly string[] = ["remada-curvada"];
+const PILOTOS: readonly string[] = ["remada-curvada", "puxada-frente"];
 const FASES = 12;
 const FASES_CONTINUIDADE = 48;
 const GRAU = 180 / Math.PI;

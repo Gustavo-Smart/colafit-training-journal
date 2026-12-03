@@ -33,6 +33,21 @@ const remadaCurvada: Montagem = {
   ],
 };
 
+/**
+ * Puxada na polia alta: a barra desce na vertical, logo abaixo da roldana (z = 0.15), de acima
+ * da cabeça até a altura da clavícula.
+ */
+const puxadaFrente: Montagem = {
+  pecas: [{ id: "polia", tipo: "polia", alta: true, abertura: 0.55, assento: true }],
+  trajetoria: idaEVolta({ "polia.y": 1.5, "polia.z": 0.15 }, { "polia.y": 1.12, "polia.z": 0.15 }),
+  contatos: [
+    { parte: "maoE", peca: "polia", ponto: "maoE", tipo: "pegada", pegada: "pronada" },
+    { parte: "maoD", peca: "polia", ponto: "maoD", tipo: "pegada", pegada: "pronada" },
+    { parte: "quadril", peca: "polia", ponto: "quadril", tipo: "apoio" },
+  ],
+};
+
 export const MONTAGENS: Readonly<Record<string, Montagem>> = {
   "remada-curvada": remadaCurvada,
+  "puxada-frente": puxadaFrente,
 };
