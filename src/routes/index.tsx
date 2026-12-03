@@ -5,6 +5,7 @@ import { formatarDataPtBr, obterDataHojeLocal, obterDiaSemanaIndice } from "@/li
 import { useDados } from "@/lib/acoes";
 import { Cabecalho } from "@/components/ui-colafit";
 import { CalendarioMensal } from "@/components/CalendarioMensal";
+import { ConviteInstalar } from "@/components/ConviteInstalar";
 import { PainelDia } from "@/components/PainelDia";
 import { CartaoMascote } from "@/components/mascote/CartaoMascote";
 
@@ -54,6 +55,7 @@ function Inicio() {
         }
         data={selecionado || undefined}
       />
+      <ConviteInstalar />
       <main className="pagina-conteudo">
         {hoje ? (
           <>

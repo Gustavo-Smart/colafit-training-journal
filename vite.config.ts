@@ -6,7 +6,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+import { pwaServiceWorker } from "./scripts/pwa/vite-plugin-sw";
+
 export default defineConfig({
+  // Gera /sw.js (precache + offline) no build do cliente. Ver scripts/pwa/.
+  plugins: [pwaServiceWorker()],
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
