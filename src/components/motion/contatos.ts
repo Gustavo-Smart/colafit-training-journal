@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { PECA_CHAO, type Contato, type Montagem, type ParteContato } from "@/lib/motions/montagem";
-import { DESLOC_COSTAS, type EquipamentoCena } from "./equipamento";
+import { FOLGA_ASSENTO, FOLGA_ENCOSTO, type EquipamentoCena } from "./equipamento";
 import { resolverMembro } from "./ik";
 import { aplicarPegada } from "./pegada";
 
@@ -13,7 +13,8 @@ import { aplicarPegada } from "./pegada";
  * - `peE`/`peD` numa peça: a sola é alinhada à normal do ponto e a IK da perna leva a sola ao
  *   ponto, com o joelho para a frente do corpo;
  * - `tornozeloE`/`tornozeloD`: IK da perna até `ponto + normal · folga`, usando o osso do pé;
- * - `quadril`, `costas` e qualquer contato com o chão (`PECA_CHAO`) só são medidos.
+ * - `quadril`, `costas` e qualquer contato com o chão (`PECA_CHAO`) só são medidos. Sem `folga`
+ *   no contato, `quadril` usa FOLGA_ASSENTO e `costas` usa FOLGA_ENCOSTO (as do equipamento).
  *
  * Os vetores de referência (`frente`, `cima`, `lateral`, este para o lado E, +x do corpo) são do
  * tronco, no mundo. Lado E do contato = osso `_l`, lado D = osso `_r`.
@@ -161,13 +162,17 @@ export function resolverContatos(
     return posicaoMundo(ctx.osso(`foot_${OSSO_LADO[lado]}`), saida);
   };
 
-  /** |afastamento ao longo da normal entre a pelve (ou a referência das costas) e o apoio − folga|. */
+  /**
+   * |afastamento da pelve ao apoio, ao longo da normal, − folga|. Nas costas também se mede a
+   * partir da pelve: o equipamento põe o ponto a DESLOC_COSTAS ao longo do "cima" da raiz, que é
+   * perpendicular à normal do encosto, então esse deslocamento não muda a projeção (e somá-lo pelo
+   * "cima" do tronco criaria erro falso com o tronco inclinado).
+   */
   const medirApoio = (contato: Contato) => {
     const ponto = equipamento.ponto(contato.peca, contato.ponto);
-    posicaoMundo(ctx.osso("pelvis"), v1);
-    if (contato.parte === "costas") v1.addScaledVector(cima, DESLOC_COSTAS);
-    const afastamento = v2.copy(v1).sub(ponto.posicao).dot(ponto.normal);
-    return Math.abs(afastamento - (contato.folga ?? 0));
+    const folga = contato.folga ?? (contato.parte === "costas" ? FOLGA_ENCOSTO : FOLGA_ASSENTO);
+    const afastamento = posicaoMundo(ctx.osso("pelvis"), v1).sub(ponto.posicao).dot(ponto.normal);
+    return Math.abs(afastamento - folga);
   };
 
   const erros: ErroContato[] = [];

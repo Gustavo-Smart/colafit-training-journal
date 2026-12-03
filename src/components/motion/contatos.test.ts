@@ -89,6 +89,20 @@ describe("contatos do atleta com equipamento fixo", () => {
   it("com alvo inalcançável reporta o erro sem esticar o braço além do alcance", async () => {
     simularFetch();
     const ator = await carregarAtleta(remadaCom({ "barra.y": 3, "barra.z": 0.4 }), "#f59e0b");
+    const pos = (nome: string) =>
+      ator.grupo.getObjectByName(nome)!.getWorldPosition(new THREE.Vector3());
+    // Comprimentos e offsets locais de repouso, lidos antes de qualquer pose.
+    ator.grupo.updateMatrixWorld(true);
+    const repouso = new Map<string, { braco: number; antebraco: number; locais: number[][] }>();
+    for (const s of ["l", "r"]) {
+      repouso.set(s, {
+        braco: pos(`upperarm_${s}`).distanceTo(pos(`lowerarm_${s}`)),
+        antebraco: pos(`lowerarm_${s}`).distanceTo(pos(`hand_${s}`)),
+        locais: [`lowerarm_${s}`, `hand_${s}`].map((n) =>
+          ator.grupo.getObjectByName(n)!.position.toArray(),
+        ),
+      });
+    }
     ator.amostrar(0);
     expect(erroDe(ator, "maoE")).toBeGreaterThan(0.5);
     expect(erroDe(ator, "maoD")).toBeGreaterThan(0.5);
@@ -98,14 +112,20 @@ describe("contatos do atleta com equipamento fixo", () => {
       expect(no.position.toArray().every(Number.isFinite), `${no.name} posição`).toBe(true);
       expect(no.quaternion.toArray().every(Number.isFinite), `${no.name} quaternion`).toBe(true);
     });
-    const pos = (nome: string) =>
-      ator.grupo.getObjectByName(nome)!.getWorldPosition(new THREE.Vector3());
     for (const s of ["l", "r"]) {
+      const r = repouso.get(s)!;
       const ombro = pos(`upperarm_${s}`);
       const cotovelo = pos(`lowerarm_${s}`);
       const punho = pos(`hand_${s}`);
-      const alcance = ombro.distanceTo(cotovelo) + cotovelo.distanceTo(punho);
-      expect(ombro.distanceTo(punho)).toBeLessThanOrEqual(alcance + 1e-3);
+      // Nenhum osso esticado: offsets locais intactos e comprimentos iguais aos de repouso.
+      expect(
+        [`lowerarm_${s}`, `hand_${s}`].map((n) =>
+          ator.grupo.getObjectByName(n)!.position.toArray(),
+        ),
+      ).toEqual(r.locais);
+      expect(Math.abs(ombro.distanceTo(cotovelo) - r.braco)).toBeLessThan(1e-4);
+      expect(Math.abs(cotovelo.distanceTo(punho) - r.antebraco)).toBeLessThan(1e-4);
+      expect(ombro.distanceTo(punho)).toBeLessThanOrEqual(r.braco + r.antebraco + 1e-3);
     }
     ator.dispose();
   });
@@ -126,5 +146,35 @@ describe("contatos do atleta com equipamento fixo", () => {
       { parte: "maoE", peca: "polia", ponto: "maoE", tipo: "pegada" },
     ]);
     await expect(carregarAtleta(motion, "#f59e0b")).rejects.toThrow(/peça/i);
+  });
+
+  it("assento e encosto: folga padrão do equipamento e sem erro falso com o tronco inclinado", async () => {
+    simularFetch();
+    const base = MOTIONS.find((m) => m.id === "leg-press")!;
+    const motion: Motion = {
+      ...base,
+      amostrar: (fase) => ({ ...base.amostrar(fase), tronco: 20 }),
+      montagem: {
+        pecas: [{ id: "lp", tipo: "leg-press" }],
+        trajetoria: () => ({ "lp.avanco": 0 }),
+        contatos: [
+          { parte: "quadril", peca: "lp", ponto: "quadril", tipo: "apoio" },
+          { parte: "costas", peca: "lp", ponto: "costas", tipo: "apoio" },
+        ],
+      },
+    };
+    const ator = await carregarAtleta(motion, "#f59e0b");
+    ator.amostrar(0);
+    expect(erroDe(ator, "quadril")).toBeLessThan(1e-6);
+    expect(erroDe(ator, "costas")).toBeLessThan(1e-6);
+    ator.dispose();
+  });
+
+  it("rejeita montagem com contato para ponto inexistente", async () => {
+    simularFetch();
+    const motion = remadaCom(BARRA, [
+      { parte: "maoE", peca: "barra", ponto: "inexistente", tipo: "pegada" },
+    ]);
+    await expect(carregarAtleta(motion, "#f59e0b")).rejects.toThrow(/ponto/i);
   });
 });
