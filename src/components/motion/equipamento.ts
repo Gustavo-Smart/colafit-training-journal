@@ -85,8 +85,11 @@ const LP_PE_X = 0.11;
 const EXT_ALAVANCA = 0.45;
 const EXT_ROLO_RAIO = 0.04;
 const EXT_ROLO_X = 0.11;
-/** Pivô da alavanca em relação à pelve: na frente do assento, à altura do joelho. */
-const EXT_PIVO = new THREE.Vector3(0, -0.04, 0.42);
+/**
+ * Pivô da alavanca em relação à pelve: no eixo do joelho do atleta sentado (calibrado com o
+ * `atleta.glb` na pose da cadeira extensora: joelho ≈ pelve + (0, 0.02, 0.43)).
+ */
+const EXT_PIVO = new THREE.Vector3(0, 0.02, 0.43);
 /** Recuo (m) da coluna de pesos atrás da pelve. */
 const EXT_PILHA_Z = -0.55;
 

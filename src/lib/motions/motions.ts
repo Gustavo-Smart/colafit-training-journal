@@ -803,8 +803,13 @@ const cadeiraExtensora = criar({
   pes: "livre",
   vista: "lateral",
   amostrar: vaivem(
-    pose({ ...SENTADO, ambos: { ...SENTADO.ambos, ombroFlex: 20, cotovelo: 40 } }),
-    pose({ ...SENTADO, ambos: { ...SENTADO.ambos, joelho: 4, ombroFlex: 20, cotovelo: 40 } }),
+    // Assento 2 cm mais alto que SENTADO: com a perna no rolo, os calcanhares não tocam o chão.
+    pose({ ...SENTADO, raizY: 0.56, ambos: { ...SENTADO.ambos, ombroFlex: 20, cotovelo: 40 } }),
+    pose({
+      ...SENTADO,
+      raizY: 0.56,
+      ambos: { ...SENTADO.ambos, joelho: 4, ombroFlex: 20, cotovelo: 40 },
+    }),
   ),
   dica: "Estenda os joelhos até quase alinhar a perna com a coxa, contraia o quadríceps e desça devagar.",
 });

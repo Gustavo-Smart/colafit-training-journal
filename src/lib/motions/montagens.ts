@@ -62,8 +62,42 @@ const legPress: Montagem = {
   ],
 };
 
+/**
+ * Folga do tornozelo na extensora (m): o ponto é o centro do rolo, então o osso do pé fica a
+ * raio do rolo (0.04) + meia espessura do tornozelo (0.05) dele, ao longo da normal.
+ */
+const FOLGA_TORNOZELO = 0.09;
+
+/**
+ * Cadeira extensora: a alavanca gira de 12° (rolo quase pendurado, joelho a ~90°) a 92° (perna
+ * quase estendida). O pivô fica no eixo do joelho, então a canela acompanha o rolo.
+ */
+const cadeiraExtensora: Montagem = {
+  pecas: [{ id: "ext", tipo: "cadeira-extensora" }],
+  trajetoria: idaEVolta({ "ext.alavanca": 12 }, { "ext.alavanca": 92 }),
+  contatos: [
+    {
+      parte: "tornozeloE",
+      peca: "ext",
+      ponto: "tornozeloE",
+      tipo: "apoio",
+      folga: FOLGA_TORNOZELO,
+    },
+    {
+      parte: "tornozeloD",
+      peca: "ext",
+      ponto: "tornozeloD",
+      tipo: "apoio",
+      folga: FOLGA_TORNOZELO,
+    },
+    { parte: "quadril", peca: "ext", ponto: "quadril", tipo: "apoio" },
+    { parte: "costas", peca: "ext", ponto: "costas", tipo: "apoio" },
+  ],
+};
+
 export const MONTAGENS: Readonly<Record<string, Montagem>> = {
   "remada-curvada": remadaCurvada,
   "puxada-frente": puxadaFrente,
   "leg-press": legPress,
+  "cadeira-extensora": cadeiraExtensora,
 };
