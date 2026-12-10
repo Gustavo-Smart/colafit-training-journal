@@ -62,6 +62,31 @@ Cada exercício tem um botão (ícone de rotação 3D) que abre um drawer com o 
 - **Novo exercício no catálogo**: adicione uma regra em `resolver.ts` apontando para um motion existente (ou crie um motion novo). O teste de cobertura falha se algum nome de `BIBLIOTECA` ficar sem animação.
 - **Acessibilidade e mobile**: `prefers-reduced-motion` inicia pausado; qualquer arrasto sobre a cena gira a vista (a página rola pelas áreas fora dela); o canvas só roda enquanto o drawer está aberto.
 
+## Catálogo de exercícios (API wger)
+
+No editor de treino e de modelos, o botão **Buscar no catálogo wger** pesquisa ≈ 430 exercícios em português da API pública do [wger](https://wger.de) (somente leitura, sem chave, CORS liberado). Escolher um resultado preenche o nome do exercício; séries e repetições seguem como antes.
+
+| Peça | Onde |
+| --- | --- |
+| Mapeamento categoria/músculo do wger → 9 grupos do ColaFit, busca sem acentos (puro) | `src/lib/wger/catalogo.ts` |
+| Configuração (`VITE_WGER_*`, validada, com padrões e avisos no console) | `src/lib/wger/config.ts` |
+| Cliente: 2 requisições, paginação, cache em `localStorage` (`colafit:wger:v1`), cache vencido como reserva offline | `src/lib/wger/cliente.ts` |
+| Busca, filtro por grupo, erro/offline e atribuição | `src/components/BuscaExercicioWger.tsx` |
+
+- **Secrets: nenhum.** A leitura do wger não usa chave. As variáveis abaixo são opcionais e **públicas** (`VITE_*` vai para o código do navegador): não coloque tokens nelas. Sem nenhuma, valem os padrões.
+
+  | Variável | Padrão | Efeito |
+  | --- | --- | --- |
+  | `VITE_WGER_ATIVO` | `true` | `false`/`0`/`off`/`nao` esconde a busca |
+  | `VITE_WGER_URL` | `https://wger.de/api/v2` | API de um wger próprio; só `https` (ou `http://localhost`), sem usuário/senha |
+  | `VITE_WGER_IDIOMA` | `7` (português) | id do idioma no wger (`/language/`), 1–999 |
+  | `VITE_WGER_CACHE_DIAS` | `7` | validade do cache local, 1–90 |
+
+  Valor inválido é ignorado (usa o padrão) e um aviso aparece no console. Mudar URL ou idioma invalida o cache sozinho. O cliente só segue a paginação dentro da mesma origem da API.
+- **Licença**: os exercícios do wger são CC-BY-SA (3.0 e 4.0). Cada resultado mostra o autor e o rodapé liga ao wger e à licença. Só o nome do exercício é copiado para o treino.
+- **Qualidade dos dados**: o grupo vem da categoria do wger e pode divergir da intuição (ex.: alguns exercícios de prancha constam como Peito). O catálogo curado de `sugestoes.ts` continua sendo a fonte das sugestões automáticas.
+- Primeira carga ≈ 700 KB; depois é instantânea e funciona offline (≈ 38 KB em cache).
+
 ## Backlog — "A definir"
 
 Itens fora do escopo atual, sem regras inventadas: autenticação multiusuário (`user_id` + RLS), deploy em nuvem, carga/peso por série (kg, RPE, 1RM), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso, exportação (CSV/JSON/PDF) e PWA offline.

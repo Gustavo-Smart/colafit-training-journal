@@ -1,6 +1,7 @@
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { criarLinhaVazia, type ItemExercicio } from "@/lib/dominio/constantes";
+import { BuscaExercicioWger } from "./BuscaExercicioWger";
 import { BotaoMotion } from "./motion/BotaoMotion";
 
 interface Props {
@@ -110,6 +111,7 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
       >
         <Plus className="size-4" /> Adicionar exercício
       </button>
+      <BuscaExercicioWger linhas={linhas} onChange={onChange} />
     </div>
   );
 }
