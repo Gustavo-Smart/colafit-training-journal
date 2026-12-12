@@ -7,6 +7,7 @@ import {
   type ModeloTreino,
   type RegistroTreino,
 } from "./dominio/constantes";
+import { semSeriesFeitas } from "./dominio/cargas";
 import { SOZINHO, combinacaoDosGrupos, gruposDaCombinacao } from "./dominio/combinacoes";
 
 export interface EstadoFormulario {
@@ -38,7 +39,8 @@ export function formularioDoRegistro(
     principal: r.grupos_musculares[0] ?? "Peito",
     combinacao: combinacaoDosGrupos(r.grupos_musculares),
     foco: r.foco,
-    exercicios: r.exercicios.map((e) => ({ ...e })),
+    // Copiar vira um treino novo: leva o plano, não as cargas do dia antigo.
+    exercicios: r.exercicios.map((e) => (copiar ? semSeriesFeitas(e) : { ...e })),
     observacoes: copiar ? "" : r.observacoes,
   };
 }

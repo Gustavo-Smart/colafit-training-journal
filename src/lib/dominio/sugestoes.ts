@@ -8,6 +8,7 @@ import {
   type ItemExercicio,
   type ModeloTreino,
 } from "./constantes";
+import { normalizarSeries } from "./cargas";
 
 /** [nome, séries, repetições] — formato compacto do catálogo curado. */
 type Linha = [string, string, string];
@@ -424,13 +425,22 @@ export function resolverModeloPersonalizado(
   };
 }
 
-/** RN-09: descarta linhas sem nome e normaliza séries/repetições vazias com os defaults da spec. */
+/**
+ * RN-09: descarta linhas sem nome e normaliza séries/repetições vazias com os defaults da spec.
+ * Preserva as cargas já registradas (`series_feitas`), normalizadas; quem não deve guardá-las
+ * (modelos) usa `semSeriesFeitas`.
+ */
 export function sanitizarExercicios(lista: ItemExercicio[]): ItemExercicio[] {
   return lista
     .filter((e) => e.nome && e.nome.trim() !== "")
-    .map((e) => ({
-      nome: e.nome.trim(),
-      series: (e.series ?? "").trim() || SERIES_PADRAO,
-      repeticoes: (e.repeticoes ?? "").trim() || REPETICOES_PADRAO,
-    }));
+    .map((e) => {
+      const item: ItemExercicio = {
+        nome: e.nome.trim(),
+        series: (e.series ?? "").trim() || SERIES_PADRAO,
+        repeticoes: (e.repeticoes ?? "").trim() || REPETICOES_PADRAO,
+      };
+      const feitas = normalizarSeries(e.series_feitas);
+      if (feitas) item.series_feitas = feitas;
+      return item;
+    });
 }

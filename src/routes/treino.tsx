@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useDados } from "@/lib/acoes";
+import { registrarSeries, useDados } from "@/lib/acoes";
+import { resumoSeries, ultimasSeries } from "@/lib/dominio/cargas";
 import {
   finalizar,
   formatarCronometro,
@@ -16,6 +17,7 @@ import { ROTULOS_FOCO } from "@/lib/dominio/constantes";
 import { formatarDataPtBr, obterDataHojeLocal, validarDataIso } from "@/lib/dominio/datas";
 import { Cabecalho } from "@/components/ui-colafit";
 import { MotionInline } from "@/components/motion/MotionInline";
+import { RegistroCargas } from "@/components/RegistroCargas";
 
 interface Busca {
   data?: string;
@@ -134,10 +136,15 @@ function PaginaTreino() {
     () => registros_treino.find((r) => r.data === data),
     [registros_treino, data],
   );
-  const exercicios = useMemo(
-    () => (registro?.exercicios ?? []).filter((e) => e.nome.trim() !== ""),
+  // Guarda a posição original: as cargas são gravadas pelo índice em `registro.exercicios`.
+  const itens = useMemo(
+    () =>
+      (registro?.exercicios ?? [])
+        .map((e, indiceOriginal) => ({ e, indiceOriginal }))
+        .filter(({ e }) => e.nome.trim() !== ""),
     [registro],
   );
+  const exercicios = useMemo(() => itens.map(({ e }) => e), [itens]);
 
   const {
     sessao,
@@ -149,7 +156,13 @@ function PaginaTreino() {
     reiniciar,
   } = useSessao(data);
   const [indice, setIndice] = useState(0);
-  const atual = exercicios[Math.min(indice, exercicios.length - 1)];
+  const posicaoAtual = Math.min(indice, exercicios.length - 1);
+  const atual = exercicios[posicaoAtual];
+  const indiceOriginalAtual = itens[posicaoAtual]?.indiceOriginal ?? 0;
+  const anterior = useMemo(
+    () => (atual && data ? ultimasSeries(registros_treino, atual.nome, data) : null),
+    [registros_treino, atual, data],
+  );
 
   if (!data || !pronto) {
     return (
@@ -309,6 +322,13 @@ function PaginaTreino() {
               </button>
             </div>
 
+            <RegistroCargas
+              key={`${data}:${indiceOriginalAtual}:${atual.nome}`}
+              exercicio={atual}
+              anterior={anterior}
+              onSalvar={(series) => void registrarSeries(data, indiceOriginalAtual, series)}
+            />
+
             <MotionInline key={atual.nome} nome={atual.nome} />
           </section>
         )}
@@ -329,7 +349,14 @@ function PaginaTreino() {
                   <span className="w-5 shrink-0 font-mono text-xs text-muted-foreground">
                     {i + 1}
                   </span>
-                  <span className="min-w-0 flex-1 break-words">{e.nome}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {e.nome}
+                    {e.series_feitas && resumoSeries(e.series_feitas) && (
+                      <span className="block font-mono text-[11px] font-normal text-muted-foreground">
+                        {resumoSeries(e.series_feitas)}
+                      </span>
+                    )}
+                  </span>
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
                     {e.series || "3"} × {e.repeticoes || "—"}
                   </span>

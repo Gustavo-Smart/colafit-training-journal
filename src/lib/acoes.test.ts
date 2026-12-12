@@ -6,6 +6,7 @@ import {
   excluirRegistro,
   limparRegistros,
   redefinirDadosLocais,
+  registrarSeries,
   restaurarRegistro,
   salvarModelo,
   salvarRegistro,
@@ -192,5 +193,98 @@ describe("ciclo semanal", () => {
       foco: "geral",
     });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("registrarSeries (cargas por série)", () => {
+  const feitas = [
+    { carga: 40, repeticoes: 10 },
+    { carga: 42.5, repeticoes: 8 },
+  ];
+
+  const prepararTreino = async () => {
+    await salvarRegistro(
+      entrada("2026-12-10", {
+        exercicios: [
+          { nome: "Supino Reto", series: "3", repeticoes: "10" },
+          { nome: "Crucifixo", series: "3", repeticoes: "12" },
+        ],
+      }),
+    );
+  };
+
+  it("grava as séries só no exercício indicado e atualiza o carimbo do treino", async () => {
+    await prepararTreino();
+    const antes = lerArmazenado().registros_treino[0]!;
+
+    expect(await registrarSeries("2026-12-10", 1, feitas)).toEqual({ ok: true });
+
+    const depois = lerArmazenado().registros_treino[0]!;
+    expect(depois.exercicios[0]).toEqual({ nome: "Supino Reto", series: "3", repeticoes: "10" });
+    expect(depois.exercicios[1]?.series_feitas).toEqual(feitas);
+    expect(depois.id).toBe(antes.id);
+    expect(depois.atualizado_em >= antes.atualizado_em).toBe(true);
+  });
+
+  it("regravar substitui as séries; sem nada informado remove as cargas", async () => {
+    await prepararTreino();
+    await registrarSeries("2026-12-10", 0, feitas);
+    await registrarSeries("2026-12-10", 0, [{ carga: 50, repeticoes: 5 }]);
+    expect(lerArmazenado().registros_treino[0]?.exercicios[0]?.series_feitas).toEqual([
+      { carga: 50, repeticoes: 5 },
+    ]);
+
+    await registrarSeries("2026-12-10", 0, [{ carga: null, repeticoes: null }]);
+    expect(lerArmazenado().registros_treino[0]?.exercicios[0]).toEqual({
+      nome: "Supino Reto",
+      series: "3",
+      repeticoes: "10",
+    });
+  });
+
+  it("normaliza entrada inválida em vez de gravar lixo", async () => {
+    await prepararTreino();
+    await registrarSeries("2026-12-10", 0, [
+      { carga: -5, repeticoes: 10 },
+      { carga: 20, repeticoes: Number.NaN },
+    ]);
+    expect(lerArmazenado().registros_treino[0]?.exercicios[0]?.series_feitas).toEqual([
+      { carga: null, repeticoes: 10 },
+      { carga: 20, repeticoes: null },
+    ]);
+  });
+
+  it("treino ou exercício inexistente devolve erro e não grava nada", async () => {
+    await prepararTreino();
+    const antes = window.localStorage.getItem(CHAVE);
+    expect((await registrarSeries("2026-01-01", 0, feitas)).ok).toBe(false);
+    expect((await registrarSeries("2026-12-10", 9, feitas)).ok).toBe(false);
+    expect((await registrarSeries("2026-12-10", -1, feitas)).ok).toBe(false);
+    expect(window.localStorage.getItem(CHAVE)).toBe(antes);
+  });
+
+  it("editar o treino depois (salvarRegistro) não apaga as cargas", async () => {
+    await prepararTreino();
+    await registrarSeries("2026-12-10", 0, feitas);
+    const salvo = lerArmazenado().registros_treino[0]!;
+
+    await salvarRegistro(
+      entrada("2026-12-10", { exercicios: salvo.exercicios, observacoes: "ombro ok" }),
+    );
+    const depois = lerArmazenado().registros_treino[0]!;
+    expect(depois.exercicios[0]?.series_feitas).toEqual(feitas);
+    expect(depois.observacoes).toBe("ombro ok");
+  });
+
+  it("modelos guardam só o plano, nunca as cargas", async () => {
+    await prepararTreino();
+    await registrarSeries("2026-12-10", 0, feitas);
+    const salvo = lerArmazenado().registros_treino[0]!;
+
+    await salvarModelo("Peito A", ["Peito"], salvo.exercicios);
+    const modelo = lerArmazenado().modelos_treino[0] as unknown as {
+      exercicios: Record<string, unknown>[];
+    };
+    expect(modelo.exercicios[0]).toEqual({ nome: "Supino Reto", series: "3", repeticoes: "10" });
   });
 });

@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import type { Estado } from "./acoes";
+import { MAX_CARGA_KG, MAX_REPETICOES, MAX_SERIES_REGISTRADAS } from "./dominio/cargas";
 import { FOCOS, GRUPOS_MUSCULARES } from "./dominio/constantes";
 import { validarDataIso } from "./dominio/datas";
 
@@ -18,10 +19,17 @@ export const LIMITE_BYTES_BACKUP = 5 * 1024 * 1024;
 
 const texto = (max: number) => z.string().max(max);
 
+const serieFeitaSchema = z.object({
+  carga: z.number().min(0).max(MAX_CARGA_KG).nullable(),
+  repeticoes: z.number().int().min(0).max(MAX_REPETICOES).nullable(),
+});
+
 const exercicioSchema = z.object({
   nome: texto(200),
   series: texto(20),
   repeticoes: texto(20),
+  // Opcional: backups antigos (sem cargas) continuam válidos.
+  series_feitas: z.array(serieFeitaSchema).max(MAX_SERIES_REGISTRADAS).optional(),
 });
 
 const gruposSchema = z.array(z.enum(GRUPOS_MUSCULARES)).max(GRUPOS_MUSCULARES.length);

@@ -16,7 +16,9 @@ import {
   type RegistroTreino,
   type Resultado,
   type ResultadoCiclo,
+  type SerieFeita,
 } from "./dominio/constantes";
+import { normalizarSeries, semSeriesFeitas } from "./dominio/cargas";
 import { calcularCiclo } from "./dominio/ciclo";
 import { validarDataIso } from "./dominio/datas";
 import { sanitizarExercicios } from "./dominio/sugestoes";
@@ -164,6 +166,37 @@ export function salvarRegistro(e: EntradaRegistro): Promise<Resultado> {
   });
 }
 
+/**
+ * Grava o que foi feito em cada série de um exercício do treino de `data` (carga em kg e
+ * repetições). `indice` é a posição do exercício em `registro.exercicios`. Só mexe nesse
+ * exercício; séries em branco no fim são descartadas e, sem nada informado, as cargas somem.
+ */
+export function registrarSeries(
+  data: string,
+  indice: number,
+  series: Partial<SerieFeita>[],
+): Promise<Resultado> {
+  return executar(() => {
+    const registro = estado.registros_treino.find((r) => r.data === data);
+    const exercicio = registro?.exercicios[indice];
+    if (!registro || !exercicio) return { ok: false, erro: "Treino ou exercício não encontrado." };
+
+    const feitas = normalizarSeries(series);
+    const { series_feitas: _antigas, ...resto } = exercicio;
+    const atualizado: ItemExercicio = feitas ? { ...resto, series_feitas: feitas } : resto;
+    const novo: RegistroTreino = {
+      ...registro,
+      exercicios: registro.exercicios.map((e, i) => (i === indice ? atualizado : e)),
+      atualizado_em: agoraIso(),
+    };
+    gravar({
+      ...estado,
+      registros_treino: estado.registros_treino.map((r) => (r.data === data ? novo : r)),
+    });
+    return { ok: true };
+  });
+}
+
 export function excluirRegistro(data: string): Promise<Resultado> {
   return executar(() => {
     gravar({ ...estado, registros_treino: estado.registros_treino.filter((r) => r.data !== data) });
@@ -196,7 +229,8 @@ export function salvarModelo(
   return executar(() => {
     if (!nome.trim()) return { ok: false, erro: "Informe o nome do modelo." };
     if (!grupos.length) return { ok: false, erro: "Selecione ao menos um grupo muscular." };
-    const exercicios = sanitizarExercicios(exs);
+    // Cargas são do dia em que foram feitas: um modelo guarda só o plano.
+    const exercicios = sanitizarExercicios(exs).map(semSeriesFeitas);
     if (!exercicios.length) return { ok: false, erro: "Informe ao menos um exercício com nome." };
     const modelo: ModeloTreino = {
       id: uuid(),

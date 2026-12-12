@@ -90,6 +90,21 @@ No editor de treino e de modelos, o botão **Buscar no catálogo wger** abre uma
 - **"Como fazer"**: o HTML do wger é convertido em texto puro (até 6 passos / 600 caracteres) e nunca é renderizado como HTML.
 - Primeira carga ≈ 1 MB; depois é instantânea e funciona offline (várias centenas de KB em cache por causa das descrições; a versão anterior do cache, sem músculos nem fotos, é descartada sozinha).
 
+## Cargas por série
+
+No **treino ao vivo** (`/treino`), o exercício atual traz um bloco **Cargas** com uma linha por série planejada: carga em kg e repetições feitas. Grava ao sair do campo (sem botão de salvar) e aceita vírgula decimal (`12,5`). Mostra a **última vez** que o exercício foi registrado, com **Repetir** para preencher só os campos vazios com aquele valor, e o volume do exercício (carga × repetições). Dá para adicionar ou remover séries. Para registrar depois do treino, use **Cargas** no cartão do histórico (abre `/treino?data=...`). O histórico e a lista do treino ao vivo mostram o que foi feito em cada exercício.
+
+| Peça | Onde |
+| --- | --- |
+| Regras puras: leitura de números, normalização, resumo, volume, "última vez" | `src/lib/dominio/cargas.ts` |
+| Gravação (`registrarSeries`), cargas fora dos modelos | `src/lib/acoes.ts` |
+| Bloco de entrada | `src/components/RegistroCargas.tsx` |
+
+- **Dados:** `ItemExercicio.series_feitas?: { carga: number | null; repeticoes: number | null }[]`, opcional (registros e backups antigos continuam válidos). Carga entre 0 e 1000 kg, repetições inteiras de 0 a 999, até 30 séries; valor inválido vira "não informado" em vez de ser gravado.
+- **Quem guarda cargas:** só treinos registrados. Modelos, treinos prontos e o ciclo guardam apenas o plano, e **Copiar** um treino leva o plano sem as cargas do dia antigo. Editar um treino preserva as cargas.
+- **Backup:** exportar e importar incluem as cargas (validadas no schema; limites acima).
+- **A "última vez"** compara o nome do exercício sem acentos nem maiúsculas e ignora o próprio dia. Se você renomear um exercício, o histórico dele recomeça.
+
 ## Treinos prontos
 
 Na aba **Modelos** de Planejar, a seção **Treinos prontos** traz divisões clássicas (corpo inteiro para começar, Push, Pull, Pernas completo, Peito e costas, Dia de braço). Cada cartão mostra nível, grupos, quantidade de exercícios e duração estimada, e tem dois atalhos: **Usar no treino** (preenche o editor, com grupos e foco "Personalizado", para ajustar e registrar) e **Guardar nos modelos** (grava uma cópia em "Seus modelos" para personalizar). A partir daí o caminho é o de sempre: trocar exercícios, buscar no catálogo wger e salvar.
@@ -104,7 +119,7 @@ Na aba **Modelos** de Planejar, a seção **Treinos prontos** traz divisões cl�
 
 ## Backlog — "A definir"
 
-Itens fora do escopo atual, sem regras inventadas: autenticação multiusuário (`user_id` + RLS), deploy em nuvem, carga/peso por série (kg, RPE, 1RM), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso, exportação (CSV/JSON/PDF) e PWA offline.
+Itens fora do escopo atual, sem regras inventadas: autenticação multiusuário (`user_id` + RLS), deploy em nuvem, RPE e 1RM (a carga e as repetições por série já são registradas, ver "Cargas por série"), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso, exportação (CSV/JSON/PDF) e PWA offline.
 
 ---
 

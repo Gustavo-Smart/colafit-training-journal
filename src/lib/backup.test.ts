@@ -214,3 +214,61 @@ describe("resumoEmTexto", () => {
     expect(resumoEmTexto(r({ treinosMantidos: 3 }))).toMatch(/^Nada muda/);
   });
 });
+
+describe("backup com cargas por série", () => {
+  const comCargas = (): RegistroTreino => ({
+    ...registro("2026-12-10", "2026-12-10T10:00:00.000Z"),
+    exercicios: [
+      {
+        nome: "Supino",
+        series: "3",
+        repeticoes: "10",
+        series_feitas: [
+          { carga: 40, repeticoes: 10 },
+          { carga: 42.5, repeticoes: null },
+        ],
+      },
+    ],
+  });
+
+  it("exportar e importar preserva as cargas", () => {
+    const arquivo = montarBackup(estado({ registros_treino: [comCargas()] }), AGORA);
+    const lido = lerBackup(JSON.stringify(arquivo));
+    expect(lido.ok).toBe(true);
+    if (lido.ok) {
+      expect(lido.backup.dados.registros_treino[0]?.exercicios[0]?.series_feitas).toEqual(
+        comCargas().exercicios[0]?.series_feitas,
+      );
+    }
+  });
+
+  it("backups antigos, sem cargas, continuam válidos", () => {
+    const arquivo = montarBackup(
+      estado({ registros_treino: [registro("2026-12-10", "x")] }),
+      AGORA,
+    );
+    expect(lerBackup(JSON.stringify(arquivo)).ok).toBe(true);
+  });
+
+  it.each([
+    ["carga negativa", { carga: -1, repeticoes: 10 }],
+    ["carga absurda", { carga: 5000, repeticoes: 10 }],
+    ["repetições fracionadas", { carga: 40, repeticoes: 10.5 }],
+    ["texto no lugar de número", { carga: "40", repeticoes: 10 }],
+  ])("rejeita %s", (_, serie) => {
+    const r = comCargas();
+    (r.exercicios[0] as unknown as { series_feitas: unknown[] }).series_feitas = [serie];
+    const arquivo = montarBackup(estado({ registros_treino: [r] }), AGORA);
+    expect(lerBackup(JSON.stringify(arquivo)).ok).toBe(false);
+  });
+
+  it("rejeita séries demais num exercício", () => {
+    const r = comCargas();
+    r.exercicios[0]!.series_feitas = Array.from({ length: 31 }, () => ({
+      carga: 10,
+      repeticoes: 10,
+    }));
+    const arquivo = montarBackup(estado({ registros_treino: [r] }), AGORA);
+    expect(lerBackup(JSON.stringify(arquivo)).ok).toBe(false);
+  });
+});

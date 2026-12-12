@@ -95,10 +95,21 @@ export const DIAS_SEMANA_ROTULOS = [
 /** Ordem de exibição: Seg a Dom */
 export const ORDEM_EXIBICAO_SEMANA = [1, 2, 3, 4, 5, 6, 0];
 
+/** Uma série realmente executada: carga em kg e repetições feitas (`null` = não informado). */
+export interface SerieFeita {
+  carga: number | null;
+  repeticoes: number | null;
+}
+
 export interface ItemExercicio {
   nome: string;
   series: string;
   repeticoes: string;
+  /**
+   * O que foi feito em cada série, na ordem. Só existe em treinos registrados (nunca em modelos,
+   * treinos prontos ou no ciclo) e é opcional: registros antigos continuam válidos sem ele.
+   */
+  series_feitas?: SerieFeita[] | undefined;
 }
 
 export const criarLinhaVazia = (): ItemExercicio => ({ nome: "", series: "", repeticoes: "" });

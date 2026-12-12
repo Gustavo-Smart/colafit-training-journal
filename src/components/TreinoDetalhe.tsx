@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { Copy, Dumbbell, Pencil, Trash2 } from "lucide-react";
+import { resumoSeries } from "@/lib/dominio/cargas";
 import { ROTULOS_FOCO, type RegistroTreino } from "@/lib/dominio/constantes";
 import { toast } from "sonner";
 import { formatarDataPtBr } from "@/lib/dominio/datas";
@@ -21,7 +22,14 @@ export function TabelaResumo({ registro }: { registro: RegistroTreino }) {
           <span className="w-4 shrink-0 font-mono text-[10px] text-muted-foreground" aria-hidden>
             {String(i + 1).padStart(2, "0")}
           </span>
-          <span className="min-w-0 flex-1 break-words text-[13px] leading-relaxed">{e.nome}</span>
+          <span className="min-w-0 flex-1 break-words text-[13px] leading-relaxed">
+            {e.nome}
+            {resumoSeries(e.series_feitas) && (
+              <span className="block font-mono text-[11px] text-muted-foreground">
+                {resumoSeries(e.series_feitas)}
+              </span>
+            )}
+          </span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
             {e.series || "3"} × {e.repeticoes || "—"}
           </span>
@@ -66,6 +74,9 @@ export function AcoesTreino({ registro }: { registro: RegistroTreino }) {
       </Link>
       <Link to="/planejar" search={{ data, copiar: 1 }} className="btn btn-sm btn-secundario">
         <Copy className="size-3.5" /> Copiar
+      </Link>
+      <Link to="/treino" search={{ data }} className="btn btn-sm btn-secundario">
+        <Dumbbell className="size-3.5" /> Cargas
       </Link>
       <button
         type="button"
