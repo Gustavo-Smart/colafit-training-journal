@@ -64,7 +64,12 @@ export function calcularCiclo(
       continue;
     }
     let exercicios: ItemExercicio[] = [];
-    if (dia.foco === "personalizado") {
+    let grupos = dia.grupos_musculares;
+    const modelo = dia.modelo_id ? modelos.find((m) => m.id === dia.modelo_id) : undefined;
+    if (modelo) {
+      exercicios = modelo.exercicios.map((e) => ({ ...e }));
+      grupos = modelo.grupos_musculares;
+    } else if (dia.foco === "personalizado") {
       exercicios = resolverModeloPersonalizado(modelos, dia.grupos_musculares)?.exercicios ?? [];
     } else if (dia.grupos_musculares.length) {
       exercicios = sugerirExercicios(dia.grupos_musculares, dia.foco);
@@ -75,7 +80,7 @@ export function calcularCiclo(
     }
     novos.push({
       data,
-      grupos_musculares: dia.grupos_musculares,
+      grupos_musculares: grupos,
       foco: dia.foco,
       exercicios,
       observacoes: OBSERVACAO_CICLO,

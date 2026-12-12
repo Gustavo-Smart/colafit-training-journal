@@ -58,6 +58,7 @@ const diaCicloSchema = z.object({
   tipo: z.enum(["treino", "descanso"]),
   grupos_musculares: gruposSchema,
   foco: z.enum(FOCOS),
+  modelo_id: z.string().max(100).optional(),
 });
 
 const dadosSchema = z.object({

@@ -30,7 +30,7 @@ function resumoDoCiclo(r: ResultadoCiclo, inicio: string, semanas: number): stri
 }
 
 export function SecaoCicloSemanal() {
-  const { ciclo_semanal_dias } = useDados();
+  const { ciclo_semanal_dias, modelos_treino } = useDados();
   const [inicio, setInicio] = useState("");
   const [semanas, setSemanas] = useState(String(4));
   const [msg, setMsg] = useState<Msg>(null);
@@ -77,6 +77,9 @@ export function SecaoCicloSemanal() {
           const principal = dia.grupos_musculares[0] ?? "Peito";
           const combinacao = combinacaoDosGrupos(dia.grupos_musculares);
           const treino = dia.tipo === "treino";
+          const modelo = dia.modelo_id
+            ? modelos_treino.find((m) => m.id === dia.modelo_id)
+            : undefined;
           return (
             <details key={idx} className="ciclo-dia" open={idx === 1 || undefined}>
               <summary className="flex min-h-11 items-center gap-3">
@@ -84,7 +87,11 @@ export function SecaoCicloSemanal() {
                   {nome.slice(0, 3)}
                 </span>
                 <span className={`min-w-0 flex-1 text-sm ${treino ? "" : "text-muted-foreground"}`}>
-                  {treino ? dia.grupos_musculares.join(" + ") : "Descanso"}
+                  {treino
+                    ? modelo
+                      ? `Modelo: ${modelo.nome}`
+                      : dia.grupos_musculares.join(" + ")
+                    : "Descanso"}
                 </span>
                 {treino ? (
                   <ChevronDown
@@ -108,7 +115,34 @@ export function SecaoCicloSemanal() {
                     <option value="descanso">Descanso</option>
                   </select>
                 </div>
-                {treino && (
+                {treino && modelos_treino.length > 0 && (
+                  <div className="flex items-center gap-3">
+                    <span className="w-24 text-xs text-muted-foreground">Modelo</span>
+                    <select
+                      aria-label={`Modelo de ${nome}`}
+                      className="campo flex-1"
+                      value={modelo?.id ?? ""}
+                      onChange={(e) => {
+                        const { modelo_id: _antigo, ...resto } = dia;
+                        const escolhido = modelos_treino.find((m) => m.id === e.target.value);
+                        void atualizar(
+                          resto,
+                          escolhido
+                            ? { modelo_id: escolhido.id, grupos_musculares: escolhido.grupos_musculares }
+                            : {},
+                        );
+                      }}
+                    >
+                      <option value="">Nenhum (usar sugestão)</option>
+                      {modelos_treino.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {treino && !modelo && (
                   <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                     <SeletorCombinacao
                       id={`ciclo-${idx}`}

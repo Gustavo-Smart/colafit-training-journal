@@ -85,3 +85,26 @@ describe("limitarSemanas", () => {
     expect(limitarSemanas(4.9)).toBe(4);
   });
 });
+
+describe("ciclo com modelo vinculado", () => {
+  it("usa os exercícios e grupos do modelo escolhido no dia", () => {
+    const modelo = {
+      id: "m1",
+      nome: "Treino A",
+      grupos_musculares: ["Costas"],
+      exercicios: [{ nome: "Remada", series: "4", repeticoes: "8" }],
+      criado_em: "2026-01-01",
+    } as unknown as import("./constantes").ModeloTreino;
+    const ciclo = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
+      dia_semana: d,
+      tipo: d === 1 ? ("treino" as const) : ("descanso" as const),
+      grupos_musculares: ["Peito"] as import("./constantes").GrupoMuscular[],
+      foco: "geral" as const,
+      ...(d === 1 ? { modelo_id: "m1" } : {}),
+    }));
+    const r = calcularCiclo("2026-12-14", 1, ciclo, new Set(), [modelo]);
+    expect(r.novos).toHaveLength(1);
+    expect(r.novos[0]?.exercicios[0]?.nome).toBe("Remada");
+    expect(r.novos[0]?.grupos_musculares).toEqual(["Costas"]);
+  });
+});
