@@ -2,6 +2,7 @@ import {
   montarCatalogo,
   type ExercicioBaseWger,
   type ExercicioWger,
+  type ImagemWger,
   type TraducaoWger,
 } from "./catalogo";
 import { configWger, type ConfigWger } from "./config";
@@ -12,8 +13,9 @@ import { configWger, type ConfigWger } from "./config";
  * URL, idioma e validade do cache vêm de `config.ts` (variáveis VITE_WGER_*, todas opcionais).
  *
  * O wger não tem busca textual útil por nome, então baixamos o catálogo no idioma configurado
- * (padrão português) uma vez (2 requisições, ~700 KB) e guardamos uma versão reduzida (~40 KB)
- * no `localStorage`. Assim a busca é instantânea e funciona offline depois da primeira carga.
+ * (padrão português) uma vez (3 requisições: traduções, exercícios-base e imagens) e guardamos
+ * uma versão reduzida no `localStorage`. Assim a busca é instantânea e funciona offline depois da
+ * primeira carga. As imagens são opcionais: se essa requisição falhar, o catálogo vem sem fotos.
  */
 
 export const CHAVE_CACHE_WGER = "colafit:wger:v1";
@@ -37,7 +39,7 @@ interface Dependencias {
 }
 
 interface CacheGravado {
-  versao: 1;
+  versao: 2;
   /** `urlBase|idioma` de quando foi gravado: trocar a configuração invalida o cache. */
   origem: string;
   gravado_em: number;
@@ -55,7 +57,7 @@ function lerCache(
     if (!bruto) return null;
     const c = JSON.parse(bruto) as Partial<CacheGravado>;
     if (
-      c.versao !== 1 ||
+      c.versao !== 2 ||
       c.origem !== origemDoCache(config) ||
       typeof c.gravado_em !== "number" ||
       !Array.isArray(c.catalogo)
@@ -76,7 +78,7 @@ function gravarCache(
 ) {
   try {
     const c: CacheGravado = {
-      versao: 1,
+      versao: 2,
       origem: origemDoCache(config),
       gravado_em: agora,
       catalogo,
@@ -129,7 +131,7 @@ export async function carregarCatalogoWger(deps: Dependencias = {}): Promise<Res
 
   try {
     if (!fetchImpl) throw new Error("sem fetch");
-    const [traducoes, bases] = await Promise.all([
+    const [traducoes, bases, imagens] = await Promise.all([
       baixarTudo<TraducaoWger>(
         `${config.urlBase}/exercise-translation/?language=${config.idioma}&limit=500&format=json`,
         fetchImpl,
@@ -138,8 +140,14 @@ export async function carregarCatalogoWger(deps: Dependencias = {}): Promise<Res
         `${config.urlBase}/exercise/?limit=1000&format=json`,
         fetchImpl,
       ),
+      baixarTudo<ImagemWger>(
+        `${config.urlBase}/exerciseimage/?limit=500&format=json`,
+        fetchImpl,
+      ).catch(() => [] as ImagemWger[]),
     ]);
-    const catalogo = montarCatalogo(traducoes, bases);
+    const catalogo = montarCatalogo(traducoes, bases, imagens, {
+      origemImagens: new URL(config.urlBase).origin,
+    });
     if (catalogo.length === 0) throw new Error("catálogo vazio");
     gravarCache(armazenamento, config, catalogo, agora);
     return { ok: true, catalogo, origem: "rede" };

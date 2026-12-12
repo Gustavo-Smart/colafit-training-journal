@@ -64,14 +64,15 @@ Cada exercício tem um botão (ícone de rotação 3D) que abre um drawer com o 
 
 ## Catálogo de exercícios (API wger)
 
-No editor de treino e de modelos, o botão **Buscar no catálogo wger** pesquisa ≈ 430 exercícios em português da API pública do [wger](https://wger.de) (somente leitura, sem chave, CORS liberado). Escolher um resultado preenche o nome do exercício; séries e repetições seguem como antes.
+No editor de treino e de modelos, o botão **Buscar no catálogo wger** abre uma folha em tela cheia que pesquisa ≈ 430 exercícios em português da API pública do [wger](https://wger.de) (somente leitura, sem chave, CORS liberado). Cada resultado mostra foto (quando existe), grupo, músculos, equipamento e autor; o botão de detalhes abre "Como fazer" e os músculos secundários. Dá para filtrar por grupo e por equipamento, e a folha continua aberta para adicionar vários exercícios em sequência (o que já está no treino aparece marcado). Escolher um resultado preenche o nome do exercício; séries e repetições seguem como antes.
 
 | Peça | Onde |
 | --- | --- |
-| Mapeamento categoria/músculo do wger → 9 grupos do ColaFit, busca sem acentos (puro) | `src/lib/wger/catalogo.ts` |
+| Mapeamento categoria/músculo do wger → 9 grupos do ColaFit, nomes de músculos e equipamentos em português, "como fazer" em texto puro, busca sem acentos (puro) | `src/lib/wger/catalogo.ts` |
 | Configuração (`VITE_WGER_*`, validada, com padrões e avisos no console) | `src/lib/wger/config.ts` |
-| Cliente: 2 requisições, paginação, cache em `localStorage` (`colafit:wger:v1`), cache vencido como reserva offline | `src/lib/wger/cliente.ts` |
-| Busca, filtro por grupo, erro/offline e atribuição | `src/components/BuscaExercicioWger.tsx` |
+| Cliente: 3 requisições (traduções, exercícios-base, imagens), paginação, cache em `localStorage` (`colafit:wger:v1`, formato v2), cache vencido como reserva offline | `src/lib/wger/cliente.ts` |
+| Folha de busca, filtros, erro/offline e atribuição | `src/components/BuscaExercicioWger.tsx` |
+| Cartão de resultado (foto, músculos, equipamento, detalhe) | `src/components/CartaoExercicioWger.tsx` |
 
 - **Secrets: nenhum.** A leitura do wger não usa chave. As variáveis abaixo são opcionais e **públicas** (`VITE_*` vai para o código do navegador): não coloque tokens nelas. Sem nenhuma, valem os padrões.
 
@@ -85,7 +86,21 @@ No editor de treino e de modelos, o botão **Buscar no catálogo wger** pesquisa
   Valor inválido é ignorado (usa o padrão) e um aviso aparece no console. Mudar URL ou idioma invalida o cache sozinho. O cliente só segue a paginação dentro da mesma origem da API.
 - **Licença**: os exercícios do wger são CC-BY-SA (3.0 e 4.0). Cada resultado mostra o autor e o rodapé liga ao wger e à licença. Só o nome do exercício é copiado para o treino.
 - **Qualidade dos dados**: o grupo vem da categoria do wger e pode divergir da intuição (ex.: alguns exercícios de prancha constam como Peito). O catálogo curado de `sugestoes.ts` continua sendo a fonte das sugestões automáticas.
-- Primeira carga ≈ 700 KB; depois é instantânea e funciona offline (≈ 38 KB em cache).
+- **Fotos**: só são aceitas miniaturas da mesma origem da API configurada (https, ou http em localhost); de outro host, a imagem é descartada. Se a requisição de imagens falhar, o catálogo vem sem fotos (o resto funciona). As fotos usam a mesma licença CC-BY-SA, coberta pelo crédito do rodapé da folha.
+- **"Como fazer"**: o HTML do wger é convertido em texto puro (até 6 passos / 600 caracteres) e nunca é renderizado como HTML.
+- Primeira carga ≈ 1 MB; depois é instantânea e funciona offline (várias centenas de KB em cache por causa das descrições; a versão anterior do cache, sem músculos nem fotos, é descartada sozinha).
+
+## Treinos prontos
+
+Na aba **Modelos** de Planejar, a seção **Treinos prontos** traz divisões clássicas (corpo inteiro para começar, Push, Pull, Pernas completo, Peito e costas, Dia de braço). Cada cartão mostra nível, grupos, quantidade de exercícios e duração estimada, e tem dois atalhos: **Usar no treino** (preenche o editor, com grupos e foco "Personalizado", para ajustar e registrar) e **Guardar nos modelos** (grava uma cópia em "Seus modelos" para personalizar). A partir daí o caminho é o de sempre: trocar exercícios, buscar no catálogo wger e salvar.
+
+| Peça | Onde |
+| --- | --- |
+| Dados e tipos dos treinos prontos (puro) | `src/lib/dominio/populares.ts` |
+| Cartões e atalhos | `src/components/TreinosProntos.tsx` |
+
+- Só usam exercícios do catálogo curado (`BIBLIOTECA`), então todos têm o movimento 3D; `populares.test.ts` verifica isso, além de grupos que formam uma combinação válida e séries/repetições estimáveis.
+- Para adicionar um treino pronto: inclua um item em `TREINOS_POPULARES` com exercícios que existam em `sugestoes.ts`; os testes apontam o que estiver fora do catálogo.
 
 ## Backlog — "A definir"
 

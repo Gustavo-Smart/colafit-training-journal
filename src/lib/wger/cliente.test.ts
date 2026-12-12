@@ -23,7 +23,7 @@ function fetchFalso(rotas: Record<string, () => Response>) {
     const url = String(entrada);
     const chave = Object.keys(rotas).find((k) => url.includes(k));
     if (!chave) throw new Error(`rota inesperada: ${url}`);
-    return rotas[chave]();
+    return rotas[chave]!();
   });
 }
 
@@ -40,8 +40,20 @@ const rotasOk = () => ({
     json({
       next: null,
       results: [
-        { id: 1, category: 11, muscles: [4] },
+        { id: 1, category: 11, muscles: [4], muscles_secondary: [5], equipment: [1] },
         { id: 2, category: 8, muscles: [1] },
+      ],
+    }),
+  "/exerciseimage/": () =>
+    json({
+      next: null,
+      results: [
+        {
+          exercise: 1,
+          is_main: true,
+          image: "https://wger.de/media/supino.png",
+          thumbnails: { small: "https://wger.de/media/supino.png.200x200.png" },
+        },
       ],
     }),
 });
@@ -63,8 +75,59 @@ describe("carregarCatalogoWger", () => {
         ["Supino reto", "Peito"],
       ]);
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(armazenamento.dados.has(CHAVE_CACHE_WGER)).toBe(true);
+  });
+
+  it("traz músculos, equipamento e miniatura para o catálogo", async () => {
+    const r = await carregarCatalogoWger({
+      fetchImpl: fetchFalso(rotasOk()),
+      armazenamento,
+    });
+    expect(r.ok && r.catalogo.find((e) => e.nome === "Supino reto")).toMatchObject({
+      musculos: ["Peitoral"],
+      secundarios: ["Tríceps"],
+      equipamentos: ["Barra"],
+      miniatura: "https://wger.de/media/supino.png.200x200.png",
+    });
+  });
+
+  it("se as imagens falharem, o catálogo vem sem fotos mas continua funcionando", async () => {
+    const fetchImpl = fetchFalso({ ...rotasOk(), "/exerciseimage/": () => json({}, 500) });
+    const r = await carregarCatalogoWger({ fetchImpl, armazenamento });
+    expect(r).toMatchObject({ ok: true, origem: "rede" });
+    expect(r.ok && r.catalogo.every((e) => e.miniatura === undefined)).toBe(true);
+  });
+
+  it("não aceita miniatura de outro host", async () => {
+    const fetchImpl = fetchFalso({
+      ...rotasOk(),
+      "/exerciseimage/": () =>
+        json({
+          next: null,
+          results: [{ exercise: 1, thumbnails: { small: "https://intruso.example.com/a.png" } }],
+        }),
+    });
+    const r = await carregarCatalogoWger({ fetchImpl, armazenamento });
+    expect(r.ok && r.catalogo.every((e) => e.miniatura === undefined)).toBe(true);
+  });
+
+  it("ignora o cache de versão antiga (sem músculos nem fotos) e baixa de novo", async () => {
+    armazenamento.setItem(
+      CHAVE_CACHE_WGER,
+      JSON.stringify({
+        versao: 1,
+        origem: `${CONFIG_WGER_PADRAO.urlBase}|${CONFIG_WGER_PADRAO.idioma}`,
+        gravado_em: 1_000,
+        catalogo: [{ id: 1, nome: "Velho", grupo: "Peito", autor: "x" }],
+      }),
+    );
+    const r = await carregarCatalogoWger({
+      fetchImpl: fetchFalso(rotasOk()),
+      armazenamento,
+      agora: () => 2_000,
+    });
+    expect(r).toMatchObject({ ok: true, origem: "rede" });
   });
 
   it("pede o idioma português (id 7) e a API sem chave", async () => {

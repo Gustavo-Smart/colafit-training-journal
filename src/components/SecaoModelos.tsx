@@ -12,6 +12,7 @@ import { BadgeGrupo, corGrupo } from "./ui-colafit";
 import { Mensagem, type Msg } from "./Mensagem";
 import { SeletorCombinacao } from "./SeletorCombinacao";
 import { TabelaExercicios } from "./TabelaExercicios";
+import { TreinosProntos } from "./TreinosProntos";
 
 interface Props {
   onUsar: (modelo: ModeloTreino) => void;
@@ -152,6 +153,10 @@ export function SecaoModelos({ onUsar }: Props) {
           </div>
         </article>
       ))}
+
+      <div className="pt-4">
+        <TreinosProntos onUsar={onUsar} />
+      </div>
     </section>
   );
 }

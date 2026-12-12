@@ -10,10 +10,46 @@ import { BuscaExercicioWger } from "../BuscaExercicioWger";
 afterEach(cleanup);
 
 const catalogo: ExercicioWger[] = [
-  { id: 1, nome: "Rosca martelo", grupo: "Bíceps", autor: "ana" },
-  { id: 2, nome: "Supino reto", grupo: "Peito", autor: "bia" },
-  { id: 3, nome: "Tríceps francês", grupo: "Tríceps", autor: "caio" },
+  {
+    id: 1,
+    nome: "Rosca martelo",
+    grupo: "Bíceps",
+    autor: "ana",
+    musculos: ["Bíceps", "Braquial"],
+    secundarios: ["Ombros"],
+    equipamentos: ["Halteres"],
+    miniatura: "https://wger.de/media/rosca.png",
+    passos: ["Segure os halteres.", "Suba sem balançar."],
+  },
+  {
+    id: 2,
+    nome: "Supino reto",
+    grupo: "Peito",
+    autor: "bia",
+    musculos: ["Peitoral"],
+    secundarios: [],
+    equipamentos: ["Barra", "Banco"],
+  },
+  {
+    id: 3,
+    nome: "Tríceps francês",
+    grupo: "Tríceps",
+    autor: "caio",
+    musculos: ["Tríceps"],
+    secundarios: [],
+    equipamentos: ["Halteres"],
+  },
 ];
+
+const muitos: ExercicioWger[] = Array.from({ length: 20 }, (_, i) => ({
+  id: 100 + i,
+  nome: `Exercício ${String(i + 1).padStart(2, "0")}`,
+  grupo: "Peito",
+  autor: "x",
+  musculos: [],
+  secundarios: [],
+  equipamentos: [],
+}));
 
 function Host({
   inicial,
@@ -74,6 +110,85 @@ describe("BuscaExercicioWger", () => {
     });
     expect(screen.queryByRole("button", { name: "Adicionar Rosca martelo" })).toBeNull();
     expect(screen.getByRole("button", { name: "Adicionar Supino reto" })).toBeVisible();
+  });
+
+  it("mostra músculos, equipamento e foto de cada exercício", async () => {
+    render(<Host inicial={[]} carregar={async () => ({ ok: true, catalogo, origem: "rede" })} />);
+    abrir();
+    await screen.findByRole("button", { name: "Adicionar Rosca martelo" });
+    // o músculo igual ao grupo (Bíceps) não repete o selo; só o que acrescenta informação
+    expect(screen.getByText("Braquial")).toBeVisible();
+    expect(screen.getByText("Barra · Banco")).toBeVisible();
+    // foto decorativa (alt vazio): só o exercício que tem miniatura recebe <img>
+    const fotos = document.querySelectorAll("img");
+    expect(fotos).toHaveLength(1);
+    expect(fotos[0]).toHaveAttribute("src", "https://wger.de/media/rosca.png");
+  });
+
+  it("filtra por equipamento", async () => {
+    render(<Host inicial={[]} carregar={async () => ({ ok: true, catalogo, origem: "rede" })} />);
+    abrir();
+    await screen.findByRole("button", { name: "Adicionar Supino reto" });
+    fireEvent.change(screen.getByLabelText("Filtrar por equipamento"), {
+      target: { value: "Halteres" },
+    });
+    expect(screen.queryByRole("button", { name: "Adicionar Supino reto" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Adicionar Rosca martelo" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Adicionar Tríceps francês" })).toBeVisible();
+  });
+
+  it("abre o detalhe (como fazer e músculos secundários) sem adicionar ao treino", async () => {
+    const aoMudar = vi.fn();
+    render(
+      <Host
+        inicial={[]}
+        carregar={async () => ({ ok: true, catalogo, origem: "rede" })}
+        aoMudar={aoMudar}
+      />,
+    );
+    abrir();
+    const botao = await screen.findByRole("button", { name: "Detalhes de Rosca martelo" });
+    expect(botao).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(botao);
+    expect(botao).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Suba sem balançar.")).toBeVisible();
+    expect(screen.getByText(/também trabalha:/i)).toBeVisible();
+    expect(aoMudar).not.toHaveBeenCalled();
+    // exercício sem detalhe não ganha o botão
+    expect(screen.queryByRole("button", { name: "Detalhes de Supino reto" })).toBeNull();
+  });
+
+  it("marca o que já está no treino, ignorando acento e maiúsculas, e permite adicionar vários", async () => {
+    render(
+      <Host
+        inicial={[{ nome: "SUPINO RETO", series: "3", repeticoes: "10" }]}
+        carregar={async () => ({ ok: true, catalogo, origem: "rede" })}
+      />,
+    );
+    abrir();
+    await screen.findByRole("button", { name: "Adicionar Supino reto" });
+    expect(screen.getAllByText("no treino")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Rosca martelo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Tríceps francês" }));
+    expect(screen.getByTestId("nomes")).toHaveTextContent(
+      "SUPINO RETO|Rosca martelo|Tríceps francês",
+    );
+    // a busca continua aberta e os dois novos passam a aparecer como "no treino"
+    expect(screen.getAllByText("no treino")).toHaveLength(3);
+  });
+
+  it("pagina a lista com 'Mostrar mais'", async () => {
+    render(
+      <Host inicial={[]} carregar={async () => ({ ok: true, catalogo: muitos, origem: "rede" })} />,
+    );
+    abrir();
+    await screen.findByRole("button", { name: "Adicionar Exercício 01" });
+    expect(screen.queryByRole("button", { name: "Adicionar Exercício 16" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar mais (5)" }));
+    expect(screen.getByRole("button", { name: "Adicionar Exercício 20" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /mostrar mais/i })).toBeNull();
   });
 
   it("adiciona o nome como nova linha", async () => {
