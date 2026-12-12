@@ -143,7 +143,7 @@ export interface DiaCiclo {
   grupos_musculares: GrupoMuscular[];
   foco: FocoTreino;
   /** Modelo salvo usado neste dia; quando existe, tem prioridade sobre foco e grupos. */
-  modelo_id?: string;
+  modelo_id?: string | undefined;
 }
 
 export type Resultado = { ok: boolean; erro?: string };
