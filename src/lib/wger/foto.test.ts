@@ -3,7 +3,7 @@ import type { ExercicioWger } from "./catalogo";
 import { acharExercicioComFoto } from "./foto";
 
 const ex = (nome: string, miniatura?: string): ExercicioWger => ({
-  id: 1, nome, grupo: "peito", autor: "x", musculos: [], secundarios: [], equipamentos: [],
+  id: 1, nome, grupo: "Peito", autor: "x", musculos: [], secundarios: [], equipamentos: [],
   ...(miniatura ? { miniatura } : {}),
 });
 
