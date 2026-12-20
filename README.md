@@ -18,7 +18,8 @@ bun run build
 | Camada | Onde | Regra |
 | --- | --- | --- |
 | Domínio | `src/lib/dominio/` | Funções puras e determinísticas. Sem I/O, sem `Date.now()`, sem `crypto`. |
-| Persistência / ações | `src/lib/acoes.ts` | Contratos `{ ok, erro }` e `ResultadoCiclo` da spec. Único lugar que lê/grava dados. |
+| Persistência / ações | `src/lib/acoes.ts` | Contratos `{ ok, erro }` e `ResultadoCiclo` da spec. Único lugar que lê/grava dados no aparelho. |
+| Nuvem | `src/lib/nuvem/` | Fila de pendências, reconciliação e envio ao Supabase. Veja "Nuvem, acesso e registro". |
 | Estado do formulário | `src/lib/formulario.ts` | Transições puras (editar, copiar, aplicar modelo). |
 | UI | `src/components/` | Componentes de apresentação em pt-BR, testados com Testing Library. |
 | Rotas | `src/routes/` | TanStack Start, file-based. `/` Início, `/planejar`, `/historico`. |
@@ -31,7 +32,7 @@ A spec descreve Next.js 16 + Supabase local + Server Actions. Este repositório 
 
 - as "Server Actions" de `src/app/acoes/` viraram funções assíncronas em `src/lib/acoes.ts`, com os mesmos nomes de contrato e o mesmo retorno;
 - o PostgreSQL local foi substituído por `localStorage` (chave `colafit:v1`), com as mesmas três entidades (`registros_treino`, `modelos_treino`, `ciclo_semanal_dias`) e nomes de campo da spec;
-- a pureza do domínio mantém a troca de armazenamento localizada em `acoes.ts`: migrar para Supabase significa reimplementar essa camada, sem tocar domínio nem componentes.
+- o aparelho continua sendo a fonte de leitura da UI (funciona sem internet); com conta logada, as mesmas três entidades são espelhadas no Supabase por `src/lib/nuvem/` (ver abaixo). O domínio e os componentes não mudaram.
 
 Quando o rascunho HTML e a spec divergem, **a spec vence** (pares de combinação, paleta de cores, descanso de 90 s entre exercícios, defaults `3`/`10` ao salvar).
 
@@ -117,9 +118,29 @@ Na aba **Modelos** de Planejar, a seção **Treinos prontos** traz divisões cl�
 - Só usam exercícios do catálogo curado (`BIBLIOTECA`), então todos têm o movimento 3D; `populares.test.ts` verifica isso, além de grupos que formam uma combinação válida e séries/repetições estimáveis.
 - Para adicionar um treino pronto: inclua um item em `TREINOS_POPULARES` com exercícios que existam em `sugestoes.ts`; os testes apontam o que estiver fora do catálogo.
 
+## Nuvem, acesso e registro (Faixa Marrom)
+
+Com o login configurado, os dados do aparelho são espelhados no Supabase, **por usuário**, e o app ganha registro de alterações, lista de versões, privacidade e exclusão de conta. Sem login configurado, tudo segue como antes (só no aparelho).
+
+| Peça | Onde |
+| --- | --- |
+| Tabelas, RLS (só o dono), gatilho de registro, `excluir_minha_conta` | `supabase/migrations/20261220120000_colafit_nuvem.sql` |
+| Teste das duas contas no banco (termina em `ROLLBACK`) | `supabase/tests/isolamento_duas_contas.sql` |
+| Fila de pendências, reconciliação, mapeamento, repositório e motor de sincronização | `src/lib/nuvem/` |
+| Tela do registro de alterações (`/registro`) e das versões (`/versoes`) | `src/routes/registro.tsx`, `src/routes/versoes.tsx`, `src/lib/versoes.ts` |
+| Minha conta: nuvem, dados pessoais, excluir conta | `src/routes/conta.tsx`, `src/lib/governanca.ts` |
+| Backup datado e lembrete a cada 7 dias | `src/lib/backup.ts`, `src/components/SecaoBackup.tsx` |
+
+- **Local primeiro:** toda gravação vai ao aparelho na hora; a diferença para o estado anterior vira pendências (`salvar`/`apagar`) numa fila guardada no aparelho, que sobe ~1,5 s depois ou quando a internet volta. Sem internet nada se perde.
+- **Descer:** ao entrar, ao voltar a internet, ao reabrir a aba (no máximo 1 vez por minuto) e em "Sincronizar agora". Sem pendência, a nuvem é a verdade; com pendência, o aparelho vence aquela linha. Na mesma data de treino, na primeira sincronização, vence o mais recente.
+- **Troca de conta no aparelho:** a cópia local da conta anterior é apagada. Ao sair, o app sobe o que falta e limpa o aparelho (se algo não subiu, fica até a pessoa entrar de novo).
+- **Quem decide o acesso é o banco** (RLS): mesmo com a tela errada, uma conta não lê nem grava linhas de outra. O registro de alterações é só leitura para o usuário.
+- **Aplicar a migração:** o arquivo SQL precisa ser aplicado ao banco (Lovable Cloud ou SQL Editor). Depois, `src/integrations/supabase/types.ts` é regenerado pelo Lovable.
+- **Documentação do trabalho final:** `docs/relatorio-final.md` (rascunho dos 8 critérios), `docs/requisitos.md`, `docs/acesso-e-dados.md`, `docs/regras-da-casa.md`, `docs/testes.md`.
+
 ## Backlog — "A definir"
 
-Itens fora do escopo atual, sem regras inventadas: autenticação multiusuário (`user_id` + RLS), deploy em nuvem, RPE e 1RM (a carga e as repetições por série já são registradas, ver "Cargas por série"), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso, exportação (CSV/JSON/PDF) e PWA offline.
+Itens fora do escopo atual, sem regras inventadas: resolução fina de conflito entre aparelhos, login social, RPE e 1RM (a carga e as repetições por série já são registradas, ver "Cargas por série"), catálogo relacional de exercícios, treino planejado vs. realizado, cronômetro de descanso e exportação CSV/PDF.
 
 ---
 

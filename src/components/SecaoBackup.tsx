@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 import { importarBackup, obterDados } from "@/lib/acoes";
 import {
+  backupAtrasado,
+  diasDesdeBackup,
   lerBackup,
   mesclarBackup,
   montarBackup,
@@ -11,6 +13,7 @@ import {
   resumoEmTexto,
   type ArquivoBackup,
 } from "@/lib/backup";
+import { DIAS_ENTRE_BACKUPS } from "@/lib/governanca";
 import { entregarArquivo } from "@/pwa/arquivo";
 import { situacaoDoArmazenamento, type SituacaoArmazenamento } from "@/pwa/armazenamento";
 import {
@@ -43,13 +46,17 @@ function formatarDia(iso: string): string {
 export function SecaoBackup() {
   const entrada = useRef<HTMLInputElement>(null);
   const [pendente, setPendente] = useState<{ backup: ArquivoBackup; resumo: string } | null>(null);
-  const [ultimo, setUltimo] = useState<string | null>(null);
+  const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
   const [situacao, setSituacao] = useState<SituacaoArmazenamento>("indisponivel");
 
   useEffect(() => {
     setUltimo(lerUltimoBackup());
     void situacaoDoArmazenamento().then(setSituacao);
   }, []);
+
+  const agora = new Date();
+  const lembrar = ultimo !== undefined && backupAtrasado(ultimo, agora);
+  const dias = diasDesdeBackup(ultimo ?? null, agora);
 
   const exportar = async () => {
     const agora = new Date();
@@ -120,6 +127,14 @@ export function SecaoBackup() {
           onChange={(e) => void escolherArquivo(e.target.files?.[0])}
         />
       </div>
+
+      {lembrar && (
+        <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          {dias === null
+            ? "Você ainda não fez backup. Exporte um agora e guarde fora do aparelho."
+            : `Faz ${dias} ${dias === 1 ? "dia" : "dias"} do último backup. Faça um novo (o ideal é a cada ${DIAS_ENTRE_BACKUPS} dias).`}
+        </p>
+      )}
 
       <ul className="space-y-1.5 font-mono text-[11px] text-muted-foreground">
         <li>

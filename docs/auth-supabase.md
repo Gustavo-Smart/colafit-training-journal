@@ -61,9 +61,9 @@ Detalhes de segurança e robustez:
 
 ## 4. Limitações atuais (próximas etapas)
 
-- **Os treinos continuam só no aparelho**, não ligados à conta. Se duas pessoas entrarem no mesmo
-  aparelho, verão os mesmos dados. Sincronizar com a nuvem exige tabelas por usuário com
-  Row Level Security (`auth.uid() = user_id`) e resolução de conflitos, e fica para a etapa seguinte.
+- **Treinos ligados à conta:** com o login configurado, os treinos, modelos e ciclo são espelhados no Supabase
+  (tabelas com `user_id` + Row Level Security) e o aparelho esquece os dados ao sair ou ao trocar de conta.
+  Veja `docs/acesso-e-dados.md`. Conflito entre dois aparelhos: vale a última alteração enviada.
 - Sem login social (Google/Apple) por enquanto.
-- O login protege a **navegação** do app, não os dados locais (qualquer pessoa com acesso ao aparelho
-  desbloqueado pode ler o `localStorage`).
+- O login protege a **navegação**; os dados na nuvem são protegidos pela RLS. A cópia local (cache) fica no
+  `localStorage` enquanto a conta estiver logada: quem tem o aparelho desbloqueado pode lê-la.

@@ -19,6 +19,7 @@ import { NavegacaoInferior } from "../components/ui-colafit";
 import { Toaster } from "../components/ui/sonner";
 import { AvisoOffline } from "../components/AvisoOffline";
 import { GuardaAutenticacao } from "../components/auth/GuardaAutenticacao";
+import { SincronizadorNuvem } from "../components/auth/SincronizadorNuvem";
 import { ehRotaDeAutenticacao } from "../lib/auth/caminho";
 import { pedirArmazenamentoPersistente } from "../pwa/armazenamento";
 import { registrarServiceWorker } from "../pwa/registrar-sw";
@@ -184,6 +185,7 @@ function RootComponent() {
       <GuardaAutenticacao>
         <ShellDoApp />
       </GuardaAutenticacao>
+      <SincronizadorNuvem />
       <AvisoOffline />
       <Toaster
         theme="system"

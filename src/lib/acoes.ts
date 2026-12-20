@@ -23,6 +23,7 @@ import { calcularCiclo } from "./dominio/ciclo";
 import { validarDataIso } from "./dominio/datas";
 import { sanitizarExercicios } from "./dominio/sugestoes";
 import { mesclarBackup, type DadosBackup, type ResumoImportacao } from "./backup";
+import { diferencas, type Pendencia } from "./nuvem/fila";
 
 export interface Estado {
   registros_treino: RegistroTreino[];
@@ -74,11 +75,40 @@ function carregar() {
   });
 }
 
+/** Quem quer saber o que mudou em cada gravação (a sincronização com a nuvem). */
+let observador: ((mudancas: Pendencia[]) => void) | null = null;
+
+/** Registra o observador de mudanças locais. Devolve a função que o remove. */
+export function observarMudancas(f: (mudancas: Pendencia[]) => void): () => void {
+  observador = f;
+  return () => {
+    if (observador === f) observador = null;
+  };
+}
+
 /** Persiste primeiro; só atualiza a memória se o armazenamento aceitar (cota cheia, modo privado...). */
 function gravar(novo: Estado) {
   window.localStorage.setItem(CHAVE, JSON.stringify(novo));
+  const antes = estado;
+  estado = novo;
+  if (observador) {
+    const mudancas = diferencas(antes, novo);
+    if (mudancas.length) observador(mudancas);
+  }
+  revalidarPaginasDeDados();
+}
+
+/** Aplica o que veio da nuvem. Não gera pendências: senão o que desceu voltaria a subir. */
+export function aplicarEstadoDaNuvem(novo: Estado) {
+  carregar();
+  window.localStorage.setItem(CHAVE, JSON.stringify(novo));
   estado = novo;
   revalidarPaginasDeDados();
+}
+
+/** Apaga os dados deste aparelho (troca de conta, exclusão de conta). Não vai para a nuvem. */
+export function limparDadosLocais() {
+  aplicarEstadoDaNuvem({ ...VAZIO, ciclo_semanal_dias: CICLO_PADRAO.map((d) => ({ ...d })) });
 }
 
 export function revalidarPaginasDeDados() {

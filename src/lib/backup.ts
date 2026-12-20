@@ -11,6 +11,7 @@ import type { Estado } from "./acoes";
 import { MAX_CARGA_KG, MAX_REPETICOES, MAX_SERIES_REGISTRADAS } from "./dominio/cargas";
 import { FOCOS, GRUPOS_MUSCULARES } from "./dominio/constantes";
 import { validarDataIso } from "./dominio/datas";
+import { DIAS_ENTRE_BACKUPS } from "./governanca";
 
 export const FORMATO_BACKUP = "colafit-backup";
 export const VERSAO_BACKUP = 1;
@@ -34,7 +35,7 @@ const exercicioSchema = z.object({
 
 const gruposSchema = z.array(z.enum(GRUPOS_MUSCULARES)).max(GRUPOS_MUSCULARES.length);
 
-const registroSchema = z.object({
+export const registroSchema = z.object({
   id: texto(100).min(1),
   data: z.string().refine(validarDataIso, "data inválida"),
   grupos_musculares: gruposSchema,
@@ -45,7 +46,7 @@ const registroSchema = z.object({
   atualizado_em: texto(40),
 });
 
-const modeloSchema = z.object({
+export const modeloSchema = z.object({
   id: texto(100).min(1),
   nome: texto(200),
   grupos_musculares: gruposSchema,
@@ -53,7 +54,7 @@ const modeloSchema = z.object({
   criado_em: texto(40),
 });
 
-const diaCicloSchema = z.object({
+export const diaCicloSchema = z.object({
   dia_semana: z.number().int().min(0).max(6),
   tipo: z.enum(["treino", "descanso"]),
   grupos_musculares: gruposSchema,
@@ -106,6 +107,22 @@ export function montarBackup(dados: Estado, agora: Date): ArquivoBackup {
 export function nomeArquivoBackup(agora: Date): string {
   const dois = (n: number) => String(n).padStart(2, "0");
   return `colafit-backup-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`;
+}
+
+/** Passou o prazo desde o último backup? Sem backup anterior (`null`), sim. */
+export function backupAtrasado(ultimoIso: string | null, agora: Date, dias = DIAS_ENTRE_BACKUPS): boolean {
+  if (!ultimoIso) return true;
+  const ultimo = new Date(ultimoIso).getTime();
+  if (Number.isNaN(ultimo)) return true;
+  return agora.getTime() - ultimo >= dias * 24 * 60 * 60 * 1000;
+}
+
+/** Dias inteiros desde o último backup, ou `null` se nunca houve (ou a data é inválida). */
+export function diasDesdeBackup(ultimoIso: string | null, agora: Date): number | null {
+  if (!ultimoIso) return null;
+  const ultimo = new Date(ultimoIso).getTime();
+  if (Number.isNaN(ultimo)) return null;
+  return Math.max(0, Math.floor((agora.getTime() - ultimo) / (24 * 60 * 60 * 1000)));
 }
 
 export function lerBackup(conteudo: string): ResultadoLeitura {

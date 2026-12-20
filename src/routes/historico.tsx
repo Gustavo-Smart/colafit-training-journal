@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { NotebookPen, Trash2 } from "lucide-react";
+import { FileClock, NotebookPen, Trash2 } from "lucide-react";
 import { limparRegistros, useDados } from "@/lib/acoes";
 import {
   GRUPOS_MUSCULARES,
@@ -8,6 +8,7 @@ import {
   type RegistroTreino,
 } from "@/lib/dominio/constantes";
 import { NOMES_MESES } from "@/lib/dominio/datas";
+import { autenticacaoConfigurada } from "@/lib/auth/config";
 import { Cabecalho, corGrupo } from "@/components/ui-colafit";
 import { ItemHistorico } from "@/components/ItemHistorico";
 import { SecaoBackup } from "@/components/SecaoBackup";
@@ -144,6 +145,12 @@ function PaginaHistorico() {
             </div>
           </section>
         ))}
+
+        {pronto && autenticacaoConfigurada() && (
+          <Link to="/registro" className="btn btn-secundario mt-6 w-full">
+            <FileClock className="size-4" aria-hidden /> Registro de alterações
+          </Link>
+        )}
 
         {pronto && <SecaoBackup />}
 

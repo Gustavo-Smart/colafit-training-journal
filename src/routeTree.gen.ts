@@ -16,7 +16,9 @@ import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as PlanejarRouteImport } from './routes/planejar'
 import { Route as RecuperarRouteImport } from './routes/recuperar'
 import { Route as RedefinirRouteImport } from './routes/redefinir'
+import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as TreinoRouteImport } from './routes/treino'
+import { Route as VersoesRouteImport } from './routes/versoes'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,9 +55,19 @@ const RedefinirRoute = RedefinirRouteImport.update({
   path: '/redefinir',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegistroRoute = RegistroRouteImport.update({
+  id: '/registro',
+  path: '/registro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TreinoRoute = TreinoRouteImport.update({
   id: '/treino',
   path: '/treino',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VersoesRoute = VersoesRouteImport.update({
+  id: '/versoes',
+  path: '/versoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -67,7 +79,9 @@ export interface FileRoutesByFullPath {
   '/planejar': typeof PlanejarRoute
   '/recuperar': typeof RecuperarRoute
   '/redefinir': typeof RedefinirRoute
+  '/registro': typeof RegistroRoute
   '/treino': typeof TreinoRoute
+  '/versoes': typeof VersoesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +91,9 @@ export interface FileRoutesByTo {
   '/planejar': typeof PlanejarRoute
   '/recuperar': typeof RecuperarRoute
   '/redefinir': typeof RedefinirRoute
+  '/registro': typeof RegistroRoute
   '/treino': typeof TreinoRoute
+  '/versoes': typeof VersoesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +104,9 @@ export interface FileRoutesById {
   '/planejar': typeof PlanejarRoute
   '/recuperar': typeof RecuperarRoute
   '/redefinir': typeof RedefinirRoute
+  '/registro': typeof RegistroRoute
   '/treino': typeof TreinoRoute
+  '/versoes': typeof VersoesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +118,9 @@ export interface FileRouteTypes {
     | '/planejar'
     | '/recuperar'
     | '/redefinir'
+    | '/registro'
     | '/treino'
+    | '/versoes'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +130,9 @@ export interface FileRouteTypes {
     | '/planejar'
     | '/recuperar'
     | '/redefinir'
+    | '/registro'
     | '/treino'
+    | '/versoes'
   id:
     | '__root__'
     | '/'
@@ -120,7 +142,9 @@ export interface FileRouteTypes {
     | '/planejar'
     | '/recuperar'
     | '/redefinir'
+    | '/registro'
     | '/treino'
+    | '/versoes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,7 +155,9 @@ export interface RootRouteChildren {
   PlanejarRoute: typeof PlanejarRoute
   RecuperarRoute: typeof RecuperarRoute
   RedefinirRoute: typeof RedefinirRoute
+  RegistroRoute: typeof RegistroRoute
   TreinoRoute: typeof TreinoRoute
+  VersoesRoute: typeof VersoesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -185,11 +211,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RedefinirRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/registro': {
+      id: '/registro'
+      path: '/registro'
+      fullPath: '/registro'
+      preLoaderRoute: typeof RegistroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/treino': {
       id: '/treino'
       path: '/treino'
       fullPath: '/treino'
       preLoaderRoute: typeof TreinoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/versoes': {
+      id: '/versoes'
+      path: '/versoes'
+      fullPath: '/versoes'
+      preLoaderRoute: typeof VersoesRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -203,7 +243,9 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejarRoute: PlanejarRoute,
   RecuperarRoute: RecuperarRoute,
   RedefinirRoute: RedefinirRoute,
+  RegistroRoute: RegistroRoute,
   TreinoRoute: TreinoRoute,
+  VersoesRoute: VersoesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
