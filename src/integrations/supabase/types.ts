@@ -14,13 +14,148 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ciclo_semanal_dias: {
+        Row: {
+          dia_semana: number
+          foco: string
+          grupos_musculares: string[]
+          modelo_id: string | null
+          tipo: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dia_semana: number
+          foco: string
+          grupos_musculares?: string[]
+          modelo_id?: string | null
+          tipo: string
+          user_id?: string
+        }
+        Update: {
+          dia_semana?: number
+          foco?: string
+          grupos_musculares?: string[]
+          modelo_id?: string | null
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      modelos_treino: {
+        Row: {
+          criado_em: string
+          exercicios: NonNullable<Json>
+          grupos_musculares: string[]
+          id: string
+          nome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          exercicios?: NonNullable<Json>
+          grupos_musculares?: string[]
+          id: string
+          nome: string
+          user_id?: string
+        }
+        Update: {
+          criado_em?: string
+          exercicios?: NonNullable<Json>
+          grupos_musculares?: string[]
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      registro_alteracoes: {
+        Row: {
+          antes: Json | null
+          chave: string
+          depois: Json | null
+          feito_em: string
+          feito_por: string | null
+          id: number
+          operacao: string
+          resumo: string
+          tabela: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          antes?: Json | null
+          chave: string
+          depois?: Json | null
+          feito_em?: string
+          feito_por?: string | null
+          id?: never
+          operacao: string
+          resumo: string
+          tabela: string
+          user_id: string
+        }
+        Update: {
+          antes?: Json | null
+          chave?: string
+          depois?: Json | null
+          feito_em?: string
+          feito_por?: string | null
+          id?: never
+          operacao?: string
+          resumo?: string
+          tabela?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      registros_treino: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          data: string
+          exercicios: NonNullable<Json>
+          foco: string
+          grupos_musculares: string[]
+          id: string
+          observacoes: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          data: string
+          exercicios?: NonNullable<Json>
+          foco: string
+          grupos_musculares?: string[]
+          id: string
+          observacoes?: string
+          user_id?: string
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          data?: string
+          exercicios?: NonNullable<Json>
+          foco?: string
+          grupos_musculares?: string[]
+          id?: string
+          observacoes?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      excluir_minha_conta: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
