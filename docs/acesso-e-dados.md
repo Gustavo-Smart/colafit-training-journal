@@ -48,17 +48,15 @@ depois no registro de alterações. Quem vê: só o dono.
 
 ## Aplicar a migração
 
-O arquivo está em `supabase/migrations/`. Ele só vale depois de aplicado ao banco: no Lovable Cloud, abra
-o projeto e confirme a migração pendente (ou rode o arquivo no SQL Editor). **[FALTA: confirmar que foi
-aplicada e colar o print das tabelas]**.
+O arquivo está em `supabase/migrations/`. A migração foi aplicada ao Lovable Cloud: o teste de duas
+contas rodou nele em 2026-12-20 e deu 10 de 10 PASSOU (`docs/testes.md`, seção 2).
 
-## Por que assim — as escolhas são suas
+## Por que assim
 
-> **[FALTA]** Por que dividiu os dados nestas tabelas? Por que cada papel pode fazer só isso? Qual é o dado
-> mais sensível e quem pode vê-lo?
->
-> Escolhas que o código mostra _(deduzi)_, para você confirmar o porquê de cada uma:
->
-> - `registro_alteracoes` é só leitura até para o dono. O que você descartou: deixar o dono apagar o próprio registro?
-> - Chave de `registros_treino` é `(user_id, data)`, não um `id`. Descartou o quê?
-> - Só existem dois papéis na prática (visitante e dono). Descartou ter "treinador" ou "admin" vendo dados de outros?
+- **Quatro tabelas, não uma.** Três espelham as entidades que o app já tinha. A quarta, o registro, tem regra
+  própria: o dono lê e ninguém edita. Descartei uma tabela única, porque misturaria dado editável com dado
+  imutável.
+- **Só dois papéis, visitante e dono.** O visitante não precisa de nada. O dono lê e escreve o próprio diário.
+  Descartei um papel de treinador ou administrador que visse dado alheio.
+- **Registro só de leitura.** Se alguém pudesse editá-lo, ele deixaria de provar o que mudou.
+- **Dado mais sensível.** As observações do treino, que são texto livre e podem falar de saúde. Só o dono vê.
