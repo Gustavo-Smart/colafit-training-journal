@@ -18,6 +18,17 @@ export function filtrarAlteracoes(lista: AlteracaoRegistrada[], filtro: FiltroRe
 
 const plural = (n: number) => `${n} ${n === 1 ? "alteração" : "alterações"}`;
 
+/** O mesmo critério usado pela Conta para afirmar que não há nada fora da nuvem. */
+export function estaTudoNaNuvem(s: StatusNuvem): boolean {
+  return (
+    s.fase !== "sincronizando" &&
+    s.fase !== "offline" &&
+    s.fase !== "erro" &&
+    s.pendentes === 0 &&
+    s.ultima !== null
+  );
+}
+
 /** Frase curta sobre o estado da sincronização, para a tela Minha conta. */
 export function descreverStatus(s: StatusNuvem): string {
   if (s.fase === "sincronizando") return "Sincronizando…";
@@ -32,7 +43,7 @@ export function descreverStatus(s: StatusNuvem): string {
       : "Não foi possível sincronizar agora.";
   }
   if (s.pendentes) return `${plural(s.pendentes)} aguardando para subir.`;
-  if (s.ultima) {
+  if (s.ultima && estaTudoNaNuvem(s)) {
     const quando = formatarMomento(s.ultima);
     return quando ? `Tudo na nuvem. Última sincronização: ${quando}.` : "Tudo na nuvem.";
   }

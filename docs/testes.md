@@ -11,6 +11,7 @@ Comando: `bun run test` (ou `npx vitest run`).
 | --- | --- | --- |
 | 2026-12-20, antes das mudanças do trabalho final | 40 arquivos, 901 testes, **todos passaram** | linha de base |
 | 2026-12-20, depois das mudanças | 44 arquivos, 951 testes, **todos passaram**; `tsc --noEmit` e `vite build` sem erro | +50 testes novos |
+| 2026-12-21, depois das correções dos itens 1–3 da seção 3.1 | 46 arquivos, 956 testes, **todos passaram**; verificação automática do projeto com `build OK` | +5 testes novos |
 
 | Grupo | Arquivo | O que prova |
 | --- | --- | --- |
@@ -60,13 +61,13 @@ logado e o app sincroniza com a nuvem.
 **Não testou:** salvar, editar e excluir um treino; exportar e importar backup, sincronizar e gerar o ciclo;
 login, cadastro e excluir conta; o layout em 375 px de verdade.
 
-**Problemas a corrigir.** Deixei os 8 como melhoria futura, sem corrigir nesta versão:
+**Problemas encontrados.** Os itens 1, 2 e 3 foram corrigidos em 2026-12-21; os demais ficaram como melhoria futura:
 
 | # | O que o José viu | Situação |
 | --- | --- | --- |
-| 1 | O campo Séries aceita qualquer texto: `-5abc999` aparece no cabeçalho como "-5abc999 × 10-12" | Deixei como melhoria futura |
-| 2 | Séries com dois valores: o campo vazio sugere "4" e o cabeçalho mostra "3 ×" | Deixei como melhoria futura |
-| 3 | Os avisos de backup se contradizem: o Histórico diz "treinos salvos só neste aparelho" e "você ainda não fez backup", e a tela Conta diz "Tudo na nuvem" | Deixei como melhoria futura |
+| 1 | O campo Séries aceita qualquer texto: `-5abc999` aparece no cabeçalho como "-5abc999 × 10-12" | Corrigido em 2026-12-21: o campo remove tudo que não for dígito, usa no máximo dois dígitos e limita o valor a 30 séries |
+| 2 | Séries com dois valores: o campo vazio sugere "4" e o cabeçalho mostra "3 ×" | Corrigido em 2026-12-21: o placeholder e o cabeçalho usam o padrão 3; zero também vale como não informado |
+| 3 | Os avisos de backup se contradizem: o Histórico diz "treinos salvos só neste aparelho" e "você ainda não fez backup", e a tela Conta diz "Tudo na nuvem" | Corrigido em 2026-12-21: com a conta sincronizada, o Histórico fala da nuvem e apresenta o backup em arquivo como cópia extra; sem login ou com sincronização pendente, mantém o aviso de armazenamento local |
 | 4 | Trocar o Grupo principal para Cardio não atualiza os exercícios (continuam Supino reto, Crucifixo) | Deixei como melhoria futura |
 | 5 | O "0" parece "O" na fonte ("O treinos registrados") | Deixei como melhoria futura |
 | 6 | O erro de salvar vazio aparece só na barra de baixo, sem destacar o campo | Deixei como melhoria futura |

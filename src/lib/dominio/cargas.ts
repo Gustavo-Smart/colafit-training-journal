@@ -1,12 +1,18 @@
-import type { ItemExercicio, RegistroTreino, SerieFeita } from "./constantes";
+import {
+  MAX_SERIES_REGISTRADAS,
+  type ItemExercicio,
+  type RegistroTreino,
+  type SerieFeita,
+} from "./constantes";
 import { normalizarNome } from "@/lib/motions/resolver";
+
+export { MAX_SERIES_REGISTRADAS };
 
 /**
  * Cargas por série (kg × repetições feitas). Funções puras, sem I/O: a persistência fica em
  * `acoes.ts` e a tela em `RegistroCargas.tsx`.
  */
 
-export const MAX_SERIES_REGISTRADAS = 30;
 export const MAX_CARGA_KG = 1000;
 export const MAX_REPETICOES = 999;
 

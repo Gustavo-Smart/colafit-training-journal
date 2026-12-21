@@ -117,6 +117,7 @@ export const criarLinhaVazia = (): ItemExercicio => ({ nome: "", series: "", rep
 /** Defaults aplicados na persistência quando séries/repetições ficam em branco (solution.md §4.2). */
 export const SERIES_PADRAO = "3";
 export const REPETICOES_PADRAO = "10";
+export const MAX_SERIES_REGISTRADAS = 30;
 
 export interface RegistroTreino {
   id: string;

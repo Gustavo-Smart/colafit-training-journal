@@ -1,12 +1,24 @@
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRef } from "react";
-import { criarLinhaVazia, type ItemExercicio } from "@/lib/dominio/constantes";
+import {
+  MAX_SERIES_REGISTRADAS,
+  SERIES_PADRAO,
+  criarLinhaVazia,
+  type ItemExercicio,
+} from "@/lib/dominio/constantes";
 import { BuscaExercicioWger } from "./BuscaExercicioWger";
 import { BotaoMotion } from "./motion/BotaoMotion";
 
 interface Props {
   linhas: ItemExercicio[];
   onChange: (linhas: ItemExercicio[]) => void;
+}
+
+const seriesOuPadrao = (series: string) => (Number(series) > 0 ? series : SERIES_PADRAO);
+
+function filtrarSeries(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 2);
+  return digitos ? String(Math.min(Number(digitos), MAX_SERIES_REGISTRADAS)) : "";
 }
 
 /**
@@ -40,7 +52,7 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               {l.nome.trim() || "Novo exercício"}
             </span>
             <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-              {l.series || "3"} × {l.repeticoes || "—"}
+              {seriesOuPadrao(l.series)} × {l.repeticoes || "—"}
             </span>
             <ChevronDown
               className="seta-detalhe size-4 shrink-0 text-muted-foreground transition-transform"
@@ -60,7 +72,9 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               nome={l.nome}
               variante="campo"
               detalhe={
-                l.series || l.repeticoes ? `${l.series || "3"} × ${l.repeticoes || "—"}` : ""
+                l.series || l.repeticoes
+                  ? `${seriesOuPadrao(l.series)} × ${l.repeticoes || "—"}`
+                  : ""
               }
             />
           </div>
@@ -71,11 +85,11 @@ export function TabelaExercicios({ linhas, onChange }: Props) {
               </span>
               <input
                 className="campo bg-background px-1 text-center font-mono"
-                placeholder="4"
+                placeholder={SERIES_PADRAO}
                 inputMode="numeric"
                 aria-label={`Séries do exercício ${i + 1}`}
                 value={l.series}
-                onChange={(e) => atualizar(i, { series: e.target.value })}
+                onChange={(e) => atualizar(i, { series: filtrarSeries(e.target.value) })}
               />
             </div>
             <div>
