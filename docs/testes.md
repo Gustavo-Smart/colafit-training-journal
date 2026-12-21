@@ -25,42 +25,79 @@ Comando: `bun run test` (ou `npx vitest run`).
 ## 2. Teste no banco real (duas contas)
 
 Arquivo: `supabase/tests/isolamento_duas_contas.sql`. Roda no SQL Editor; termina em `ROLLBACK`.
+O mesmo SQL foi rodado duas vezes em 2026-12-20: num Postgres local (PGlite, com o `auth` simulado) e no banco
+real (Lovable Cloud). Nos dois, as 10 verificações deram **PASSOU**, sem nenhuma falha.
 
-| Teste | Esperado | Resultado |
-| --- | --- | --- |
-| A enxerga o próprio treino | PASSOU | **[FALTA rodar]** |
-| B NÃO enxerga o treino da A | PASSOU | **[FALTA rodar]** |
-| B NÃO enxerga o registro de alterações da A | PASSOU | **[FALTA rodar]** |
-| B NÃO apaga / NÃO altera o treino da A | PASSOU | **[FALTA rodar]** |
-| B NÃO grava em nome da A | PASSOU | **[FALTA rodar]** |
-| A vê a própria inclusão no registro | PASSOU | **[FALTA rodar]** |
-| A NÃO apaga o registro de alterações | PASSOU | **[FALTA rodar]** |
-| A exclusão ficou registrada | PASSOU | **[FALTA rodar]** |
-| Visitante NÃO lê treinos | PASSOU | **[FALTA rodar]** |
+| # | Teste | Esperado | Postgres local | Banco real |
+| --- | --- | --- | --- | --- |
+| 1 | A enxerga o próprio treino | PASSOU | PASSOU | PASSOU |
+| 2 | B NÃO enxerga o treino da A | PASSOU | PASSOU | PASSOU |
+| 3 | B NÃO enxerga o registro de alterações da A | PASSOU | PASSOU | PASSOU |
+| 4 | B NÃO apaga o treino da A | PASSOU | PASSOU | PASSOU |
+| 5 | B NÃO altera o treino da A | PASSOU | PASSOU | PASSOU |
+| 6 | B NÃO grava em nome da A | PASSOU | PASSOU | PASSOU |
+| 7 | A vê a própria inclusão no registro | PASSOU | PASSOU | PASSOU |
+| 8 | A NÃO apaga o registro de alterações | PASSOU | PASSOU | PASSOU |
+| 9 | A exclusão ficou registrada | PASSOU | PASSOU | PASSOU |
+| 10 | Visitante NÃO lê treinos | PASSOU | PASSOU | PASSOU |
 
-> Não consegui rodar este SQL daqui (não há acesso ao banco). Se algum teste disser `FALHOU`, conte aqui o
-> que falhou e o que você mudou, e rode de novo.
+Total: **10 de 10 PASSOU** nos dois ambientes.
+
+Nenhum teste falhou, então não houve o que mudar no sistema por causa deste SQL.
 
 ## 3. Os testes da dupla (fora da aula)
 
-O colega usa o sistema com uma conta de teste e tenta fazer falhar. Sugestões de tentativa abaixo; preencha
-com o que **realmente** aconteceu.
+O colega usa o sistema com uma conta de teste e tenta fazer falhar. Nesta seção só entra o que **realmente**
+aconteceu, e quem fez cada teste está dito na coluna da esquerda.
+
+### 3.1 O teste do José (dupla)
 
 | Quem testou | O teste | O que aconteceu | O que mudou no sistema |
 | --- | --- | --- | --- |
-| **[FALTA: nome]** | Entrar com a conta B e abrir o link de um treino da conta A | **[FALTA]** | **[FALTA]** |
-| **[FALTA]** | Salvar treino com data inválida, sem exercício, sem grupo | **[FALTA]** | **[FALTA]** |
-| **[FALTA]** | Apagar um treino e conferir se aparece no Registro de alterações | **[FALTA]** | **[FALTA]** |
-| **[FALTA]** | Colocar o celular em modo avião, registrar treino, voltar a rede | **[FALTA]** | **[FALTA]** |
-| **[FALTA]** | Importar um backup com defeito (JSON quebrado, de outro sistema, enorme) | **[FALTA]** | **[FALTA]** |
+| José Bissiate | **[FALTA: ainda não executado]** | **[FALTA]** | **[FALTA]** |
+
+Se algo falhar no teste do José, conte aqui o que falhou, o que mudou e o resultado do mesmo teste repetido.
+
+### 3.2 O roteiro do José, executado pelo Claude no Chrome (não é teste do José)
+
+O Claude no Chrome percorreu, no link publicado, os 8 cenários do roteiro pensado para o José.
+
+| Quem testou | Resultado | Observação |
+| --- | --- | --- |
+| Claude no Chrome | 7 passaram ou passaram em parte | O achado está na seção 6 (cronômetro ao sair da conta) |
+| Claude no Chrome | 1 não pôde ser executado | Exigia um celular, que não havia |
+
+> **[FALTA registrar aqui]** o nome e o resultado de cada um dos 8 cenários.
+
+### 3.3 Tentativas de fazer falhar, feitas por Gustavo no app local (não é teste do José)
+
+| Quem testou | O teste | O que aconteceu | O que mudou no sistema |
+| --- | --- | --- | --- |
+| Gustavo | 9 tentativas: data, importação de arquivos ruins, HTML no texto e uso offline | 8 passaram. 1 revelou uma melhoria: com a data vazia o formulário não grava, mas a mensagem é fraca | Nada nesta versão. Fica como melhoria futura (seção 6) |
+
+> **[FALTA registrar aqui]** a lista das 9 tentativas, uma por linha.
 
 ## 4. Testes automatizados da aula 11 (Claude no Chrome + bateria)
 
+Rodados pelo Claude no Chrome, no link publicado, em 2026-12-20.
+
 | Quem testou | O teste | O que aconteceu | O que mudou no sistema |
 | --- | --- | --- | --- |
-| Claude no Chrome | Abrir `/historico` e `/registro` sem login | **[FALTA rodar no link publicado]** | — |
-| Claude no Chrome | Cadastrar duas contas e conferir que uma não vê o dado da outra | **[FALTA]** | — |
-| Bateria da aula 11 | **[FALTA: cole o placar]** | **[FALTA]** | — |
+| Claude no Chrome | 9 testes no link publicado | 9 PASSOU, um deles com ressalva de gravidade baixa: data vazia sem mensagem clara | Nada nesta versão. Melhoria futura (seção 6) |
+| Claude no Chrome | Bateria da aula 11: 21 testes planejados | Placar abaixo | Ver abaixo |
+
+Placar da bateria da aula 11 (21 testes):
+
+| Situação | Quantos | Observação |
+| --- | --- | --- |
+| Feitos em parte, todos passaram | 6 | Telas sem login, isolamento entre contas, sair e trocar de conta, importação de arquivos ruins, busca de chaves, leitura anônima |
+| Provados no banco real por SQL, não pela API | 3 | Isolamento entre contas. Não repetidos pela API; a prova é o SQL da seção 2 no banco real |
+| Cobertos de outra forma | 2 | |
+| Bloqueado | 1 | Falta de uma conta C descartável |
+| Ainda não executados | 9 | |
+
+Nada mudou no sistema por causa da bateria: os 6 testes feitos passaram. Os 9 ainda não executados não têm
+resultado, e o teste 18 (marcar de volta a v0.4.0 numa cópia) está entre eles.
 
 ## 5. Achados de revisão durante o desenvolvimento
 
@@ -72,3 +109,13 @@ testes da dupla nem da bateria. Não os conte como "falhou no teste" no relatór
 | Claude, revisando o próprio código | Se a pessoa mexesse num treino no meio de um envio, a fila guardada apagaria essa alteração | A fila captura mudanças durante o envio e as reinsere. Teste `uma alteração feita durante o envio não se perde` |
 | Claude, revisando a migração | Um envio repetido com os mesmos valores geraria um "Alterou" falso no registro | O gatilho ignora `UPDATE` sem mudança (`antes = depois`) |
 | Claude, revisando a migração | Ao excluir a conta, os gatilhos tentariam anotar mudanças de um usuário que está sendo removido | `excluir_minha_conta` liga `colafit.excluindo_conta`, o gatilho se cala; a tabela de registro não tem chave estrangeira |
+
+## 6. Melhorias deixadas para depois
+
+Achados de gravidade baixa que **não** foram corrigidos nesta versão, por decisão minha. Não são falhas dos
+testes da dupla.
+
+| Achado | Quem achou | Situação |
+| --- | --- | --- |
+| Data vazia: o formulário não grava, mas só mostra o balão nativo do navegador, em inglês e sem citar a data, e o aviso antigo de exercício continua na tela | Gustavo (app local) e Claude no Chrome | A proteção funciona (nada é gravado) e só a mensagem é fraca. Melhoria futura |
+| Cronômetro ao sair da conta: depois de sair, o cronômetro do treino ao vivo continua guardado no aparelho (sem exercícios, só início e pausas) | Claude no Chrome, no roteiro do José | Deixado como melhoria futura, sem corrigir nesta versão |
