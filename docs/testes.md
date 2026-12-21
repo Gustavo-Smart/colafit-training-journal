@@ -1,7 +1,7 @@
 # Testes (critério 7, aula 11)
 
 Regra do PDF: falhar não tira ponto; perde ponto quem não conta o que falhou e o que fez depois.
-Esta página só registra o que foi **de fato executado**. O que não foi executado está marcado **[FALTA]**.
+Esta página só registra o que foi **de fato executado**. O que não foi executado está dito como não executado.
 
 ## 1. Testes automatizados do código (vitest)
 
@@ -52,11 +52,37 @@ aconteceu, e quem fez cada teste está dito na coluna da esquerda.
 
 ### 3.1 O teste do José (dupla)
 
-| Quem testou | O teste | O que aconteceu | O que mudou no sistema |
-| --- | --- | --- | --- |
-| José Bissiate | **[FALTA: ainda não executado]** | **[FALTA]** | **[FALTA]** |
+José Bissiate testou o link publicado em 2026-12-21 e mandou o relatório `Relatorio de teste ColaFit.docx`.
+Ele usou as telas Início, Planejar (Treino, Modelos e Ciclo), Histórico e Conta, o catálogo de exercícios e o
+painel de movimento 3D. Não viu erro do app no console. Não gravou nada na conta, porque o usuário estava
+logado e o app sincroniza com a nuvem.
 
-Se algo falhar no teste do José, conte aqui o que falhou, o que mudou e o resultado do mesmo teste repetido.
+**Não testou:** salvar, editar e excluir um treino; exportar e importar backup, sincronizar e gerar o ciclo;
+login, cadastro e excluir conta; o layout em 375 px de verdade.
+
+**Problemas a corrigir.** Deixei os 8 como melhoria futura, sem corrigir nesta versão:
+
+| # | O que o José viu | Situação |
+| --- | --- | --- |
+| 1 | O campo Séries aceita qualquer texto: `-5abc999` aparece no cabeçalho como "-5abc999 × 10-12" | Deixei como melhoria futura |
+| 2 | Séries com dois valores: o campo vazio sugere "4" e o cabeçalho mostra "3 ×" | Deixei como melhoria futura |
+| 3 | Os avisos de backup se contradizem: o Histórico diz "treinos salvos só neste aparelho" e "você ainda não fez backup", e a tela Conta diz "Tudo na nuvem" | Deixei como melhoria futura |
+| 4 | Trocar o Grupo principal para Cardio não atualiza os exercícios (continuam Supino reto, Crucifixo) | Deixei como melhoria futura |
+| 5 | O "0" parece "O" na fonte ("O treinos registrados") | Deixei como melhoria futura |
+| 6 | O erro de salvar vazio aparece só na barra de baixo, sem destacar o campo | Deixei como melhoria futura |
+| 7 | O campo "Semanas (1–26)" aceitou 999 sem aviso (ele não gerou o ciclo, então não sabe se há limite na hora) | Deixei como melhoria futura |
+| 8 | Texto estranho na tela Conta: "Entrar na conta e receber o link de recuperar a senha." | Deixei como melhoria futura |
+
+**Melhorias que ele sugeriu:** catálogo wger lento (cerca de 5 s só com "Carregando catálogo…"); nomes variados
+no catálogo, sem filtro de qualidade nem prioridade para o português; barra "Salvar registro" muito alta;
+ciclo semanal já vem preenchido sem prévia; painéis de movimento e de catálogo uns 7 px deslocados.
+
+**Facilidades que ele sugeriu:** atalho "Amanhã" em Planejar; estado vazio mais guiado; aviso antes de
+substituir exercícios (não testou se "Gerar treino sugerido" apaga o que foi editado); rascunho do treino
+(não conseguiu testar).
+
+**O que ele achou bom:** sem rolagem horizontal, botões com rótulos de acessibilidade e tamanho de toque
+adequado, Escape fecha os painéis, a busca mostra "Nenhum exercício encontrado", o visualizador 3D funciona.
 
 ### 3.2 O roteiro do José, executado pelo Claude no Chrome (não é teste do José)
 
@@ -67,15 +93,11 @@ O Claude no Chrome percorreu, no link publicado, os 8 cenários do roteiro pensa
 | Claude no Chrome | 7 passaram ou passaram em parte | O achado está na seção 6 (cronômetro ao sair da conta) |
 | Claude no Chrome | 1 não pôde ser executado | Exigia um celular, que não havia |
 
-> **[FALTA registrar aqui]** o nome e o resultado de cada um dos 8 cenários.
-
 ### 3.3 Tentativas de fazer falhar, feitas por Gustavo no app local (não é teste do José)
 
 | Quem testou | O teste | O que aconteceu | O que mudou no sistema |
 | --- | --- | --- | --- |
 | Gustavo | 9 tentativas: data, importação de arquivos ruins, HTML no texto e uso offline | 8 passaram. 1 revelou uma melhoria: com a data vazia o formulário não grava, mas a mensagem é fraca | Nada nesta versão. Fica como melhoria futura (seção 6) |
-
-> **[FALTA registrar aqui]** a lista das 9 tentativas, uma por linha.
 
 ## 4. Testes automatizados da aula 11 (Claude no Chrome + bateria)
 
