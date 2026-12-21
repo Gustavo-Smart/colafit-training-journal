@@ -26,23 +26,22 @@ Comando: `bun run test` (ou `npx vitest run`).
 ## 2. Teste no banco real (duas contas)
 
 Arquivo: `supabase/tests/isolamento_duas_contas.sql`. Roda no SQL Editor; termina em `ROLLBACK`.
-O mesmo SQL foi rodado duas vezes em 2026-12-20: num Postgres local (PGlite, com o `auth` simulado) e no banco
-real (Lovable Cloud). Nos dois, as 10 verificações deram **PASSOU**, sem nenhuma falha.
+O SQL foi rodado em 2026-12-20 no banco real (Lovable Cloud). As 10 verificações deram **PASSOU**, sem nenhuma falha.
 
-| # | Teste | Esperado | Postgres local | Banco real |
-| --- | --- | --- | --- | --- |
-| 1 | A enxerga o próprio treino | PASSOU | PASSOU | PASSOU |
-| 2 | B NÃO enxerga o treino da A | PASSOU | PASSOU | PASSOU |
-| 3 | B NÃO enxerga o registro de alterações da A | PASSOU | PASSOU | PASSOU |
-| 4 | B NÃO apaga o treino da A | PASSOU | PASSOU | PASSOU |
-| 5 | B NÃO altera o treino da A | PASSOU | PASSOU | PASSOU |
-| 6 | B NÃO grava em nome da A | PASSOU | PASSOU | PASSOU |
-| 7 | A vê a própria inclusão no registro | PASSOU | PASSOU | PASSOU |
-| 8 | A NÃO apaga o registro de alterações | PASSOU | PASSOU | PASSOU |
-| 9 | A exclusão ficou registrada | PASSOU | PASSOU | PASSOU |
-| 10 | Visitante NÃO lê treinos | PASSOU | PASSOU | PASSOU |
+| # | Teste | Esperado | Banco real |
+| --- | --- | --- | --- |
+| 1 | A enxerga o próprio treino | PASSOU | PASSOU |
+| 2 | B NÃO enxerga o treino da A | PASSOU | PASSOU |
+| 3 | B NÃO enxerga o registro de alterações da A | PASSOU | PASSOU |
+| 4 | B NÃO apaga o treino da A | PASSOU | PASSOU |
+| 5 | B NÃO altera o treino da A | PASSOU | PASSOU |
+| 6 | B NÃO grava em nome da A | PASSOU | PASSOU |
+| 7 | A vê a própria inclusão no registro | PASSOU | PASSOU |
+| 8 | A NÃO apaga o registro de alterações | PASSOU | PASSOU |
+| 9 | A exclusão ficou registrada | PASSOU | PASSOU |
+| 10 | Visitante NÃO lê treinos | PASSOU | PASSOU |
 
-Total: **10 de 10 PASSOU** nos dois ambientes.
+Total: **10 de 10 PASSOU** no banco real.
 
 Nenhum teste falhou, então não houve o que mudar no sistema por causa deste SQL.
 
